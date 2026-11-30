@@ -288,7 +288,7 @@ class ProfileServiceTest {
     }
 
     @Test
-    void adminUpdate_shouldSetWaitingWhenRegistrationIsInProgress() {
+    void adminUpdate_shouldNotChangeResourceStatusWhenRegistrationIsInProgress() {
         UUID profileId = UUID.randomUUID();
         Profile profile = Profile.builder()
                 .id(profileId)
@@ -307,11 +307,11 @@ class ProfileServiceTest {
         Profile result = profileService.adminUpdate(profileId, req);
 
         assertEquals(RegistrationStatus.REQUESTED_VIA_TICKET, result.getRegistrationStatus());
-        assertEquals(ResourceStatus.WAITING, result.getResourceStatus());
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
     }
 
     @Test
-    void adminUpdate_ca009_shouldSetWaitingForAnyRegistrationOtherThanNotRequiredExceptReleased() {
+    void adminUpdate_ca009_shouldNotChangeResourceStatusForAnyRegistrationStatus() {
         for (String status : java.util.List.of(
                 "REQUESTED_VIA_TICKET",
                 "TICKET_AWAITING_APPROVAL",
@@ -335,20 +335,20 @@ class ProfileServiceTest {
                     AdminUpdateRequestFixtures.withRegistrationStatus(status)
             );
 
-            assertEquals(ResourceStatus.WAITING, result.getResourceStatus(),
-                    "CA009: matrícula " + status + " deve gerar Status do Recurso Aguardando");
+            assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus(),
+                    "CA009: matrícula " + status + " não deve alterar o Status do Recurso");
         }
     }
 
     @Test
-    void adminUpdate_ca010_shouldSetAllocatedWhenRegistrationIsReleased() {
+    void adminUpdate_ca010_shouldNotChangeResourceStatusWhenRegistrationIsReleased() {
         UUID profileId = UUID.randomUUID();
         Profile profile = Profile.builder()
                 .id(profileId)
                 .user(User.builder().email("test@vilt-group.com").build())
                 .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.REQUESTED_VIA_TICKET)
-                .resourceStatus(ResourceStatus.WAITING)
+                .resourceStatus(ResourceStatus.AVAILABLE)
                 .skills(new java.util.ArrayList<>())
                 .build();
 
@@ -360,12 +360,12 @@ class ProfileServiceTest {
         Profile result = profileService.adminUpdate(profileId, req);
 
         assertEquals(RegistrationStatus.RELEASED, result.getRegistrationStatus());
-        assertEquals(ResourceStatus.ALLOCATED, result.getResourceStatus(),
-                "CA010: matrícula Liberada deve gerar Status do Recurso Alocado");
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus(),
+                "CA010: matrícula Liberada não deve alterar o Status do Recurso");
     }
 
     @Test
-    void adminUpdate_ca011_shouldSetAvailableWhenRegistrationReturnsToNotRequired() {
+    void adminUpdate_ca011_shouldNotChangeResourceStatusWhenRegistrationReturnsToNotRequired() {
         UUID profileId = UUID.randomUUID();
         Profile profile = Profile.builder()
                 .id(profileId)
@@ -384,8 +384,8 @@ class ProfileServiceTest {
         Profile result = profileService.adminUpdate(profileId, req);
 
         assertEquals(RegistrationStatus.NOT_REQUIRED, result.getRegistrationStatus());
-        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus(),
-                "CA011: matrícula Não Necessário deve retornar Status do Recurso para Disponível");
+        assertEquals(ResourceStatus.ALLOCATED, result.getResourceStatus(),
+                "CA011: matrícula Não Necessário não deve alterar o Status do Recurso");
     }
 
     @Test

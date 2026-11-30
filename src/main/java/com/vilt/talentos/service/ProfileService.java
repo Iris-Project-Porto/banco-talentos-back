@@ -387,8 +387,7 @@ public class ProfileService {
         applyResourceStatusAutomation(
                 profile,
                 wasAllocatedToProject,
-                wasAllocatedToSquad,
-                req.registrationStatus() != null);
+                wasAllocatedToSquad);
 
         if (req.groupId() != null) {
             UUID oldGroupId = profile.getUser().getGroup() == null
@@ -441,19 +440,14 @@ public class ProfileService {
     private void applyResourceStatusAutomation(
             Profile profile,
             boolean wasAllocatedToProject,
-            boolean wasAllocatedToSquad,
-            boolean registrationStatusChanged) {
+            boolean wasAllocatedToSquad) {
         boolean deallocated = wasAllocatedToProject && profile.getAllocationProject() == null;
         if (deallocated) {
             allocationRepo.deactivateByProfileId(profile.getId());
-            profile.setRegistrationStatus(RegistrationStatus.NOT_REQUIRED);
-            profile.setRegistrationNumber(null);
-            profile.setRegistrationRequestedAt(null);
-            profile.setRegistrationNotes(null);
             resetAllocationStatusLabel(profile);
             profile.setResourceStatus(
                     profile.getAllocationSquad() != null ? ResourceStatus.ALLOCATED : ResourceStatus.AVAILABLE);
-            log.info("Perfil {}: desalocado — matrícula resetada e status do recurso sincronizado.",
+            log.info("Perfil {}: desalocado — status do recurso atualizado independentemente da matrícula.",
                     profile.getId());
             return;
         }
@@ -471,18 +465,6 @@ public class ProfileService {
             profile.setResourceStatus(hasActiveAllocation ? ResourceStatus.ALLOCATED : ResourceStatus.AVAILABLE);
             return;
         }
-
-        if (!registrationStatusChanged) {
-            return;
-        }
-
-        ResourceStatus next = ResourceStatus.fromRegistrationStatus(profile.getRegistrationStatus());
-        if (next == ResourceStatus.AVAILABLE && allocationRepo.existsByProfileIdAndActiveTrue(profile.getId())) {
-            next = ResourceStatus.ALLOCATED;
-        }
-        profile.setResourceStatus(next);
-        log.debug("Perfil {}: status do recurso sincronizado para {} a partir da matrícula {}.",
-                profile.getId(), next, profile.getRegistrationStatus());
     }
 
     private void resetAllocationStatusLabel(Profile profile) {
