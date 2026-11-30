@@ -121,7 +121,7 @@ public class SquadService {
 
         Squad savedSquad = squadRepo.save(squad);
         log.info("Squad criada com sucesso. ID gerado: {}", savedSquad.getId());
-        
+
         syncRecursos(savedSquad, request.recursoIds(), request.recursos());
 
         auditLogService.record(
@@ -150,7 +150,7 @@ public class SquadService {
 
         Squad updatedSquad = squadRepo.save(squad);
         log.info("Squad ID: {} atualizada com sucesso.", id);
-        
+
         syncRecursos(updatedSquad, request.recursoIds(), request.recursos());
 
         Map<String, Object> newValue = squadAuditSnapshot(updatedSquad);
@@ -214,6 +214,7 @@ public class SquadService {
             if (!targetIdSet.contains(profile.getId())) {
                 Map<String, Object> oldProfile = profileAuditSnapshot(profile);
                 profile.setAllocationSquad(null);
+                profile.setAllocationProject(null);
                 updateResourceStatus(profile);
                 recordProfileChange(profile, oldProfile);
                 profilesToSave.put(profile.getId(), profile);
@@ -225,11 +226,13 @@ public class SquadService {
                     ? Map.of()
                     : recursos.stream()
                             .filter(r -> r.id() != null && r.jobTitle() != null)
-                            .collect(Collectors.toMap(SquadResourceInput::id, SquadResourceInput::jobTitle, (a, b) -> b));
+                            .collect(Collectors.toMap(SquadResourceInput::id, SquadResourceInput::jobTitle,
+                                    (a, b) -> b));
 
             for (Profile profile : profilesToAssign) {
                 Map<String, Object> oldProfile = profileAuditSnapshot(profile);
                 profile.setAllocationSquad(squad);
+                profile.setAllocationProject(squad.getProject());
                 profile.setResourceStatus(ResourceStatus.ALLOCATED);
                 if (jobTitleMap.containsKey(profile.getId())) {
                     profile.setJobTitle(jobTitleMap.get(profile.getId()));
@@ -249,7 +252,8 @@ public class SquadService {
         for (Profile profile : profiles) {
             Squad currentSquad = profile.getAllocationSquad();
             if (currentSquad != null && !currentSquad.getId().equals(squad.getId())) {
-                String resourceName = profile.getUser() != null ? profile.getUser().getName() : profile.getId().toString();
+                String resourceName = profile.getUser() != null ? profile.getUser().getName()
+                        : profile.getId().toString();
                 throw new ConflictException("O recurso '" + resourceName + "' já está vinculado à squad '"
                         + currentSquad.getName() + "'. Remova-o da squad atual antes de vinculá-lo a outra.");
             }
@@ -336,6 +340,7 @@ public class SquadService {
         for (Profile profile : profiles) {
             Map<String, Object> oldProfile = profileAuditSnapshot(profile);
             profile.setAllocationSquad(null);
+            profile.setAllocationProject(null);
             updateResourceStatus(profile);
             recordProfileChange(profile, oldProfile);
         }
