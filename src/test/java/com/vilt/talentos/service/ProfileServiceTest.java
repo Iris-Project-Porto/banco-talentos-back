@@ -6,6 +6,7 @@ import com.vilt.talentos.dto.AdminUpdateRequestFixtures;
 import com.vilt.talentos.dto.ProfileRequest;
 import com.vilt.talentos.dto.ProfileSelfUpdateRequest;
 import com.vilt.talentos.dto.SkillEntry;
+import com.vilt.talentos.entity.AuditOperation;
 import com.vilt.talentos.entity.DomainStatus;
 import com.vilt.talentos.entity.ExperienceLevel;
 import com.vilt.talentos.entity.Profile;
@@ -17,9 +18,7 @@ import com.vilt.talentos.entity.Skill;
 import com.vilt.talentos.entity.SkillType;
 import com.vilt.talentos.entity.Squad;
 import com.vilt.talentos.entity.User;
-import com.vilt.talentos.entity.AuditOperation;
 import com.vilt.talentos.exception.BadRequestException;
-import com.vilt.talentos.exception.ConflictException;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.repository.GroupRepository;
 import com.vilt.talentos.repository.JobPostingAllocationRepository;
@@ -30,20 +29,19 @@ import com.vilt.talentos.repository.SquadRepository;
 import com.vilt.talentos.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.Map;
-import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -173,7 +171,7 @@ class ProfileServiceTest {
                 .build();
         ProfileSelfUpdateRequest req = new ProfileSelfUpdateRequest(
                 null, null, "New area", null, null, null, null, null,
-                null, "222", null, null, null, null,null);
+                null, "222", null, null, null, null, null);
 
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(profileRepo.save(profile)).thenReturn(profile);
@@ -191,23 +189,22 @@ class ProfileServiceTest {
         assertEquals("222", ((Map<?, ?>) newValue.getValue()).get("Telefone"));
     }
 
-
     @Test
     void adminUpdate_rejectsHardSkillRequestedAsSoft() {
         UUID profileId = UUID.randomUUID();
         User user = User.builder().email("test@vilt-group.com").build();
-        
+
         Skill skill = Skill.builder()
                 .id(UUID.randomUUID())
                 .name("ADAPTABILIDADE E FLEXIBILIDADE")
                 .type(SkillType.HARD)
                 .build();
-                
+
         ProfileSkill ps = ProfileSkill.builder()
                 .skill(skill)
                 .proficiencyLevel(5)
                 .build();
-                
+
         Profile profile = Profile.builder()
                 .id(profileId)
                 .user(user)
@@ -392,9 +389,10 @@ class ProfileServiceTest {
     }
 
     @Test
-    void adminUpdate_ca011_shouldResetRegistrationAndResourceStatusOnProjectDeallocation() {
+    void adminUpdate_shouldPreserveProjectAndSquadWhenOmittedFromRequest() {
         UUID profileId = UUID.randomUUID();
         Project project = Project.builder().id(UUID.randomUUID()).name("Portal").build();
+        Squad squad = Squad.builder().id(UUID.randomUUID()).name("Squad Alpha").project(project).build();
         Profile profile = Profile.builder()
                 .id(profileId)
                 .user(User.builder().email("test@vilt-group.com").build())
@@ -402,73 +400,55 @@ class ProfileServiceTest {
                 .registrationStatus(RegistrationStatus.RELEASED)
                 .resourceStatus(ResourceStatus.ALLOCATED)
                 .allocationProject(project)
-                .skills(new java.util.ArrayList<>())
-                .build();
-
-        AdminUpdateRequest req = AdminUpdateRequestFixtures.withRegistrationStatus("RELEASED");
-
-        when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
-        when(profileRepo.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        Profile result = profileService.adminUpdate(profileId, req);
-
-        assertEquals(null, result.getAllocationProject());
-        assertEquals(RegistrationStatus.NOT_REQUIRED, result.getRegistrationStatus());
-        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
-        verify(allocationRepo).deactivateByProfileId(profileId);
-    }
-
-    @Test
-    void adminUpdate_shouldReturnResourceToAvailableWhenRemovingItsSquad() {
-        UUID profileId = UUID.randomUUID();
-        Squad squad = Squad.builder().id(UUID.randomUUID()).name("Squad").build();
-        Profile profile = Profile.builder()
-                .id(profileId)
-                .user(User.builder().email("test@vilt-group.com").build())
-                .status(DomainStatus.ACTIVE)
-                .registrationStatus(RegistrationStatus.NOT_REQUIRED)
-                .resourceStatus(ResourceStatus.ALLOCATED)
                 .allocationSquad(squad)
                 .skills(new java.util.ArrayList<>())
                 .build();
-        AdminUpdateRequest req = AdminUpdateRequest.builder().build();
+
+        AdminUpdateRequest req = AdminUpdateRequest.builder()
+                .costCenter("CC-123")
+                .build();
 
         when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
         when(profileRepo.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Profile result = profileService.adminUpdate(profileId, req);
 
-        assertNull(result.getAllocationSquad());
-        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
+        assertEquals(project, result.getAllocationProject());
+        assertEquals(squad, result.getAllocationSquad());
+        assertEquals(RegistrationStatus.RELEASED, result.getRegistrationStatus());
+        assertEquals(ResourceStatus.ALLOCATED, result.getResourceStatus());
+        verify(allocationRepo, never()).deactivateByProfileId(any());
     }
 
     @Test
-    void adminUpdate_shouldRejectAssignmentToAnotherSquadWithoutUnlinkingFirst() {
+    void adminUpdate_shouldIgnoreAllocationProjectAndSquadChangesInRequest() {
         UUID profileId = UUID.randomUUID();
-        Squad currentSquad = Squad.builder().id(UUID.randomUUID()).name("Squad Atual").build();
-        Squad targetSquad = Squad.builder().id(UUID.randomUUID()).name("Squad Destino").build();
+        Project currentProject = Project.builder().id(UUID.randomUUID()).name("Projeto Atual").build();
+        Squad currentSquad = Squad.builder().id(UUID.randomUUID()).name("Squad Atual").project(currentProject).build();
         Profile profile = Profile.builder()
                 .id(profileId)
                 .user(User.builder().email("test@vilt-group.com").build())
                 .status(DomainStatus.ACTIVE)
                 .resourceStatus(ResourceStatus.ALLOCATED)
+                .allocationProject(currentProject)
                 .allocationSquad(currentSquad)
                 .skills(new java.util.ArrayList<>())
                 .build();
+
         AdminUpdateRequest req = AdminUpdateRequest.builder()
-                .allocationSquadId(targetSquad.getId())
+                .allocationProjectId(UUID.randomUUID())
+                .allocationSquadId(UUID.randomUUID())
+                .projectManagerName("Gerente Forjado")
                 .build();
 
         when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
-        when(squadRepo.findById(targetSquad.getId())).thenReturn(Optional.of(targetSquad));
+        when(profileRepo.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ConflictException exception = assertThrows(
-                ConflictException.class,
-                () -> profileService.adminUpdate(profileId, req));
+        Profile result = profileService.adminUpdate(profileId, req);
 
-        assertTrue(exception.getMessage().contains("Squad Atual"));
-        assertEquals(currentSquad, profile.getAllocationSquad());
-        verify(profileRepo, never()).save(any(Profile.class));
+        assertEquals(currentProject, result.getAllocationProject());
+        assertEquals(currentSquad, result.getAllocationSquad());
+        verifyNoInteractions(projectRepo, squadRepo);
     }
 
     @Test
