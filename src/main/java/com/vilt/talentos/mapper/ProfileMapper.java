@@ -8,19 +8,22 @@ import com.vilt.talentos.dto.ResourceEquipmentResponse;
 import com.vilt.talentos.entity.Profile;
 import com.vilt.talentos.entity.ProfileSkill;
 import com.vilt.talentos.entity.ResourceEquipment;
+
+import java.util.UUID;
+
 import org.mapstruct.*;
 
-@Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true),
-        unmappedSourcePolicy = ReportingPolicy.IGNORE)
+@Mapper(componentModel = "spring", builder = @Builder(disableBuilder = true), unmappedSourcePolicy = ReportingPolicy.IGNORE)
 public interface ProfileMapper {
 
     @Mapping(target = "name", source = "user.name")
     @Mapping(target = "email", source = "user.email")
     @Mapping(target = "groupName", source = "user.group.name")
-    @Mapping(target = "allocationProjectId", source = "allocationProject.id")
-    @Mapping(target = "allocationProjectName", source = "allocationProject.name")
+    @Mapping(target = "allocationProjectId", expression = "java(resolveProjectId(profile))")
+    @Mapping(target = "allocationProjectName", expression = "java(resolveProjectName(profile))")
     @Mapping(target = "allocationSquadId", source = "allocationSquad.id")
     @Mapping(target = "allocationSquadName", source = "allocationSquad.name")
+    @Mapping(target = "projectManagerName", expression = "java(resolveProjectManagerName(profile))")
     ProfileResponse toResponse(Profile profile);
 
     @Mapping(target = "name", source = "skill.name")
@@ -91,6 +94,33 @@ public interface ProfileMapper {
     @Mapping(target = "resourceStatus", ignore = true)
     @Mapping(target = "allocationProject", ignore = true)
     @Mapping(target = "allocationSquad", ignore = true)
+    @Mapping(target = "projectManagerName", ignore = true)
     @Mapping(target = "technicalProposalStatus", ignore = true)
+
     void updateEntityFromAdmin(AdminUpdateRequest request, @MappingTarget Profile entity);
+
+    default UUID resolveProjectId(Profile profile) {
+        if (profile == null)
+            return null;
+        if (profile.getAllocationSquad() != null && profile.getAllocationSquad().getProject() != null) {
+            return profile.getAllocationSquad().getProject().getId();
+        }
+        return profile.getAllocationProject() != null ? profile.getAllocationProject().getId() : null;
+    }
+
+    default String resolveProjectName(Profile profile) {
+        if (profile == null)
+            return null;
+        if (profile.getAllocationSquad() != null && profile.getAllocationSquad().getProject() != null) {
+            return profile.getAllocationSquad().getProject().getName();
+        }
+        return profile.getAllocationProject() != null ? profile.getAllocationProject().getName() : null;
+    }
+
+    default String resolveProjectManagerName(Profile profile) {
+        if (profile == null || profile.getAllocationSquad() == null)
+            return null;
+        return profile.getAllocationSquad().getProjectManager();
+    }
+
 }

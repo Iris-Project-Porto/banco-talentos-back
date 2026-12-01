@@ -1,5 +1,5 @@
 package com.vilt.talentos.service;
-
+import com.vilt.talentos.entity.Profile; 
 import com.vilt.talentos.dto.ProjectRequest;
 import com.vilt.talentos.dto.ProjectResponse;
 import com.vilt.talentos.dto.SquadResponse;
@@ -230,7 +230,7 @@ public class ProjectService {
                 .map(Squad::getId)
                 .toList();
 
-        // Desvincula squads que não estão mais na lista desejada.
+        //Desvincula squads que não estão mais na lista desejada
         for (UUID squadId : currentIds) {
             if (!desiredIds.contains(squadId)) {
                 Squad squad = squadRepo.findById(squadId)
@@ -239,13 +239,14 @@ public class ProjectService {
                 squad.setProject(null);
                 squad.setUpdatedBy(currentUser);
                 Squad savedSquad = squadRepo.save(squad);
+                syncSquadProfilesProject(savedSquad.getId(), null); 
                 log.info("Squad ID: {} desvinculada do projeto ID: {}.", squadId, project.getId());
                 recordSquadProjectChange(savedSquad, project, false, oldValue);
                 recordProjectSquadChange(project, savedSquad, false);
             }
         }
 
-        // Vincula squads novas que ainda não estão associadas.
+        //Vincula squads novas que ainda não estão associadas
         for (UUID squadId : desiredIds) {
             if (!currentIds.contains(squadId)) {
                 Squad squad = squadRepo.findById(squadId)
@@ -264,11 +265,23 @@ public class ProjectService {
                 squad.setProject(project);
                 squad.setUpdatedBy(currentUser);
                 Squad savedSquad = squadRepo.save(squad);
+                syncSquadProfilesProject(savedSquad.getId(), project); 
                 log.info("Squad ID: {} vinculada ao projeto ID: {}.", squadId, project.getId());
                 recordSquadProjectChange(savedSquad, project, true, oldValue);
                 recordProjectSquadChange(project, savedSquad, true);
             }
         }
+    }
+
+    private void syncSquadProfilesProject(UUID squadId, Project project) {
+        List<Profile> profiles = profileRepo.findAllByAllocationSquadId(squadId);
+        if (profiles.isEmpty()) {
+            return;
+        }
+        for (Profile profile : profiles) {
+            profile.setAllocationProject(project);
+        }
+        profileRepo.saveAll(profiles);
     }
 
     private User getCurrentUser() {

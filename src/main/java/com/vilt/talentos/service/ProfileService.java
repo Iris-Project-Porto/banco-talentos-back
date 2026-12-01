@@ -7,7 +7,6 @@ import com.vilt.talentos.dto.ProfileSelfUpdateRequest;
 import com.vilt.talentos.dto.SkillEntry;
 import com.vilt.talentos.entity.*;
 import com.vilt.talentos.exception.BadRequestException;
-import com.vilt.talentos.exception.ConflictException;
 import com.vilt.talentos.exception.ResourceNotFoundException;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.repository.*;
@@ -74,7 +73,8 @@ public class ProfileService {
         profile.setStatus(DomainStatus.PENDING);
 
         profileMapper.updateEntity(req, profile);
-        if (req.photoUrl() != null) profile.setPhotoUrl(sanitizePhotoUrl(req.photoUrl()));
+        if (req.photoUrl() != null)
+            profile.setPhotoUrl(sanitizePhotoUrl(req.photoUrl()));
 
         // Matrícula é preenchida apenas pelo admin
         profile.setLevel(evaluation.nivel().name());
@@ -89,20 +89,23 @@ public class ProfileService {
         Map<String, Object> newValue = profileAuditSnapshot(saved);
         recordProfileSkillChanges(oldSkills, profileSkillSnapshots(saved), saved.getUser().getId());
         if (isNewProfile) {
-            auditLogService.record(AuditOperation.CREATE, "PROFILE", saved.getId(), saved.getUser().getId(), null, newValue);
+            auditLogService.record(AuditOperation.CREATE, "PROFILE", saved.getId(), saved.getUser().getId(), null,
+                    newValue);
         } else if (!Objects.equals(oldValue, newValue)) {
-            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue, newValue);
+            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue,
+                    newValue);
         }
 
         // Notificar admins se o perfil foi submetido (se estava ATIVO ou se é novo)
         if (wasActive || isNewProfile) {
-            List<String> adminEmails = userRepo.findAllByRoleAndStatus(UserRole.ADMIN, DomainStatus.ACTIVE, Pageable.unpaged())
+            List<String> adminEmails = userRepo
+                    .findAllByRoleAndStatus(UserRole.ADMIN, DomainStatus.ACTIVE, Pageable.unpaged())
                     .getContent().stream().map(User::getEmail).toList();
             if (!adminEmails.isEmpty()) {
-                log.info("Notificando {} administrador(es) sobre o novo perfil pendente do usuário: {}", adminEmails.size(), user.getName());
+                log.info("Notificando {} administrador(es) sobre o novo perfil pendente do usuário: {}",
+                        adminEmails.size(), user.getName());
                 emailService.sendAdminNewProfileSubmissionEmail(
-                    adminEmails, user.getName(), saved.getJobTitle(), saved.getLevel(), appProperties.getUrl()
-                );
+                        adminEmails, user.getName(), saved.getJobTitle(), saved.getLevel(), appProperties.getUrl());
             }
         }
 
@@ -168,19 +171,32 @@ public class ProfileService {
         Map<String, Object> oldValue = profileAuditSnapshot(profile);
         List<Map<String, Object>> oldSkills = profileSkillSnapshots(profile);
 
-        if (req.photoUrl() != null) profile.setPhotoUrl(sanitizePhotoUrl(req.photoUrl()));
-        if (req.jobTitle() != null) profile.setJobTitle(blankToNull(req.jobTitle()));
-        if (req.area() != null) profile.setArea(blankToNull(req.area()));
-        if (req.about() != null) profile.setAbout(blankToNull(req.about()));
-        if (req.experienceYears() != null) profile.setExperienceYears(req.experienceYears());
-        if (req.linkedinUrl() != null) profile.setLinkedinUrl(blankToNull(req.linkedinUrl()));
-        if (req.githubUrl() != null) profile.setGithubUrl(blankToNull(req.githubUrl()));
-        if (req.contact() != null) profile.setContact(blankToNull(req.contact()));
-        if (req.contactEmail() != null) profile.setContactEmail(blankToNull(req.contactEmail()));
-        if (req.phone() != null) profile.setPhone(blankToNull(req.phone()));
-        if (req.address() != null) profile.setAddress(blankToNull(req.address()));
-        if (req.postalCode() != null) profile.setPostalCode(normalizePostalCode(req.postalCode()));
-        if (req.cityState() != null) profile.setCityState(blankToNull(req.cityState()));
+        if (req.photoUrl() != null)
+            profile.setPhotoUrl(sanitizePhotoUrl(req.photoUrl()));
+        if (req.jobTitle() != null)
+            profile.setJobTitle(blankToNull(req.jobTitle()));
+        if (req.area() != null)
+            profile.setArea(blankToNull(req.area()));
+        if (req.about() != null)
+            profile.setAbout(blankToNull(req.about()));
+        if (req.experienceYears() != null)
+            profile.setExperienceYears(req.experienceYears());
+        if (req.linkedinUrl() != null)
+            profile.setLinkedinUrl(blankToNull(req.linkedinUrl()));
+        if (req.githubUrl() != null)
+            profile.setGithubUrl(blankToNull(req.githubUrl()));
+        if (req.contact() != null)
+            profile.setContact(blankToNull(req.contact()));
+        if (req.contactEmail() != null)
+            profile.setContactEmail(blankToNull(req.contactEmail()));
+        if (req.phone() != null)
+            profile.setPhone(blankToNull(req.phone()));
+        if (req.address() != null)
+            profile.setAddress(blankToNull(req.address()));
+        if (req.postalCode() != null)
+            profile.setPostalCode(normalizePostalCode(req.postalCode()));
+        if (req.cityState() != null)
+            profile.setCityState(blankToNull(req.cityState()));
 
         if (req.skills() != null || req.softSkills() != null) {
             reconcileSkills(profile, req.skills(), req.softSkills());
@@ -190,7 +206,8 @@ public class ProfileService {
         Map<String, Object> newValue = profileAuditSnapshot(saved);
         recordProfileSkillChanges(oldSkills, profileSkillSnapshots(saved), saved.getUser().getId());
         if (!Objects.equals(oldValue, newValue)) {
-            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue, newValue);
+            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue,
+                    newValue);
         }
         log.info("Perfil ID: {} atualizado pelo recurso com sucesso.", saved.getId());
         return saved;
@@ -215,7 +232,8 @@ public class ProfileService {
     }
 
     private String normalizePostalCode(String postalCode) {
-        if (postalCode == null || postalCode.isBlank()) return null;
+        if (postalCode == null || postalCode.isBlank())
+            return null;
         String digits = postalCode.replaceAll("\\D", "");
         if (digits.length() == 8) {
             return digits.substring(0, 5) + "-" + digits.substring(5);
@@ -229,7 +247,7 @@ public class ProfileService {
                     log.warn("Busca falhou: Perfil não encontrado para o usuário ID: {}", userId);
                     return new ResourceNotFoundException("Perfil não encontrado para o usuário");
                 });
-        
+
         return profile;
     }
 
@@ -278,24 +296,22 @@ public class ProfileService {
 
                 if (query.getResultType() != Long.class && pageable.getSort().isUnsorted()) {
                     query.orderBy(
-                        cb.asc(cb.selectCase()
-                            .when(cb.equal(root.get("allocationStatus"), "Disponível (Bench)"), 1)
-                            .when(cb.equal(root.get("allocationStatus"), "Alocado Parcial"), 2)
-                            .when(cb.equal(root.get("allocationStatus"), "Em Transição (saindo de projeto)"), 3)
-                            .when(cb.equal(root.get("allocationStatus"), "Alocado Integral (100%)"), 4)
-                            .otherwise(5)),
-                        cb.desc(ps.get("proficiencyLevel"))
-                    );
+                            cb.asc(cb.selectCase()
+                                    .when(cb.equal(root.get("allocationStatus"), "Disponível (Bench)"), 1)
+                                    .when(cb.equal(root.get("allocationStatus"), "Alocado Parcial"), 2)
+                                    .when(cb.equal(root.get("allocationStatus"), "Em Transição (saindo de projeto)"), 3)
+                                    .when(cb.equal(root.get("allocationStatus"), "Alocado Integral (100%)"), 4)
+                                    .otherwise(5)),
+                            cb.desc(ps.get("proficiencyLevel")));
                 }
             } else if (query.getResultType() != Long.class && pageable.getSort().isUnsorted()) {
-                 query.orderBy(
+                query.orderBy(
                         cb.asc(cb.selectCase()
-                            .when(cb.equal(root.get("allocationStatus"), "Disponível (Bench)"), 1)
-                            .when(cb.equal(root.get("allocationStatus"), "Alocado Parcial"), 2)
-                            .when(cb.equal(root.get("allocationStatus"), "Em Transição (saindo de projeto)"), 3)
-                            .when(cb.equal(root.get("allocationStatus"), "Alocado Integral (100%)"), 4)
-                            .otherwise(5))
-                    );
+                                .when(cb.equal(root.get("allocationStatus"), "Disponível (Bench)"), 1)
+                                .when(cb.equal(root.get("allocationStatus"), "Alocado Parcial"), 2)
+                                .when(cb.equal(root.get("allocationStatus"), "Em Transição (saindo de projeto)"), 3)
+                                .when(cb.equal(root.get("allocationStatus"), "Alocado Integral (100%)"), 4)
+                                .otherwise(5)));
             }
 
             return cb.and(predicates.toArray(new Predicate[0]));
@@ -316,12 +332,14 @@ public class ProfileService {
         DomainStatus oldStatus = profile.getStatus();
         boolean wasAllocatedToProject = profile.getAllocationProject() != null;
         boolean wasAllocatedToSquad = profile.getAllocationSquad() != null;
-        
+
         if (req.status() != null) {
             try {
                 profile.setStatus(DomainStatus.valueOf(req.status()));
             } catch (IllegalArgumentException e) {
-                log.warn("Tentativa inválida de alterar perfil ID: {} para o status desconhecido: '{}'. Status ignorado.", profileId, req.status());
+                log.warn(
+                        "Tentativa inválida de alterar perfil ID: {} para o status desconhecido: '{}'. Status ignorado.",
+                        profileId, req.status());
             }
         }
 
@@ -331,7 +349,9 @@ public class ProfileService {
             try {
                 profile.setRegistrationStatus(RegistrationStatus.valueOf(req.registrationStatus()));
             } catch (IllegalArgumentException e) {
-                log.warn("Tentativa inválida de alterar perfil ID: {} para o status de registro desconhecido: '{}'. Status de registro ignorado.", profileId, req.registrationStatus());
+                log.warn(
+                        "Tentativa inválida de alterar perfil ID: {} para o status de registro desconhecido: '{}'. Status de registro ignorado.",
+                        profileId, req.registrationStatus());
             }
         }
 
@@ -357,31 +377,11 @@ public class ProfileService {
             try {
                 profile.setTechnicalProposalStatus(TechnicalProposalStatus.valueOf(req.technicalProposalStatus()));
             } catch (IllegalArgumentException e) {
-                log.warn("Status de proposta técnica inválido '{}' para o perfil {}. Valor ignorado.", req.technicalProposalStatus(), profileId);
+                log.warn("Status de proposta técnica inválido '{}' para o perfil {}. Valor ignorado.",
+                        req.technicalProposalStatus(), profileId);
             }
         } else if (req.technicalProposalStatus() != null) {
             profile.setTechnicalProposalStatus(null);
-        }
-
-        if (req.allocationProjectId() != null) {
-            Project project = projectRepo.findById(req.allocationProjectId())
-                    .orElseThrow(() -> new BadRequestException("Projeto não encontrado"));
-            profile.setAllocationProject(project);
-        } else {
-            profile.setAllocationProject(null);
-        }
-
-        if (req.allocationSquadId() != null) {
-            Squad squad = squadRepo.findById(req.allocationSquadId())
-                    .orElseThrow(() -> new BadRequestException("Squad não encontrada"));
-            Squad currentSquad = profile.getAllocationSquad();
-            if (currentSquad != null && !currentSquad.getId().equals(squad.getId())) {
-                throw new ConflictException("O recurso já está vinculado à squad '"
-                        + currentSquad.getName() + "'. Remova-o da squad atual antes de vinculá-lo a outra.");
-            }
-            profile.setAllocationSquad(squad);
-        } else {
-            profile.setAllocationSquad(null);
         }
 
         applyResourceStatusAutomation(
@@ -395,7 +395,8 @@ public class ProfileService {
                     : profile.getUser().getGroup().getId();
             var group = groupRepo.findById(req.groupId())
                     .orElseThrow(() -> {
-                        log.warn("Tentativa de associar grupo ao perfil ID: {} falhou: Grupo não encontrado.", profileId);
+                        log.warn("Tentativa de associar grupo ao perfil ID: {} falhou: Grupo não encontrado.",
+                                profileId);
                         return new BadRequestException("Group not found");
                     });
             profile.getUser().setGroup(group);
@@ -421,7 +422,8 @@ public class ProfileService {
         Map<String, Object> newValue = profileAuditSnapshot(saved);
         recordProfileSkillChanges(oldSkills, profileSkillSnapshots(saved), saved.getUser().getId());
         if (!Objects.equals(oldValue, newValue)) {
-            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue, newValue);
+            auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue,
+                    newValue);
         }
         log.info("Perfil ID: {} atualizado administrativamente com sucesso.", profileId);
 
@@ -429,8 +431,7 @@ public class ProfileService {
         if (DomainStatus.ACTIVE == saved.getStatus() && DomainStatus.ACTIVE != oldStatus) {
             log.info("Status do perfil ID: {} mudou para ACTIVE. Disparando notificação para o usuário.", profileId);
             emailService.sendResourceProfileApprovedEmail(
-                saved.getUser().getEmail(), saved.getUser().getName(), appProperties.getUrl()
-            );
+                    saved.getUser().getEmail(), saved.getUser().getName(), appProperties.getUrl());
         }
 
         return saved;
@@ -481,8 +482,7 @@ public class ProfileService {
                     .collect(Collectors.toMap(
                             s -> s.name().trim().toUpperCase(),
                             s -> s,
-                            (existing, replacement) -> existing
-                    ));
+                            (existing, replacement) -> existing));
         }
 
         Map<String, SkillEntry> requestedSoft = null;
@@ -492,8 +492,7 @@ public class ProfileService {
                     .collect(Collectors.toMap(
                             s -> s.name().trim().toUpperCase(),
                             s -> s,
-                            (existing, replacement) -> existing
-                    ));
+                            (existing, replacement) -> existing));
         }
 
         validateSkillTypes(profile, requestedHard, requestedSoft);
@@ -541,7 +540,7 @@ public class ProfileService {
             for (var entry : requestedHard.values()) {
                 String name = entry.name().trim().toUpperCase();
                 Integer level = entry.proficiencyLevel();
-                
+
                 var skill = skillRepo.findByName(name)
                         .orElseThrow(() -> skillNotFound(entry.name()));
 
@@ -562,7 +561,7 @@ public class ProfileService {
             for (var entry : requestedSoft.values()) {
                 String name = entry.name().trim().toUpperCase();
                 Integer level = entry.proficiencyLevel();
-                
+
                 var skill = skillRepo.findByName(name)
                         .orElseThrow(() -> skillNotFound(entry.name()));
 
@@ -596,8 +595,7 @@ public class ProfileService {
                 .collect(Collectors.toMap(
                         skill -> skill.getSkill().getName().trim().toUpperCase(),
                         skill -> skill.getSkill().getType(),
-                        (existing, replacement) -> existing
-                ));
+                        (existing, replacement) -> existing));
 
         validateSkillTypes(requestedHard, SkillType.HARD, profileSkillTypes);
         validateSkillTypes(requestedSoft, SkillType.SOFT, profileSkillTypes);
@@ -702,9 +700,7 @@ public class ProfileService {
                     .toUpperCase();
         }
 
-        return (
-                nameParts[0].substring(0, 1)
-                        + nameParts[nameParts.length - 1].substring(0, 1)
-        ).toUpperCase();
+        return (nameParts[0].substring(0, 1)
+                + nameParts[nameParts.length - 1].substring(0, 1)).toUpperCase();
     }
 }
