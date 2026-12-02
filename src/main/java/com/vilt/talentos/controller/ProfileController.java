@@ -32,7 +32,7 @@ public class ProfileController {
     }
 
     @PostMapping
-    @Operation(summary = "Criar ou atualizar perfil", description = "Submete o perfil para análise (status PENDENTE). A IA avalia e classifica o nível automaticamente com base na Matriz Porto Seguro.")
+    @Operation(summary = "Criar ou atualizar perfil", description = "Salva o perfil sem aprovação manual. Perfis de recursos ativos permanecem ativos; perfis inativos são preservados. A IA avalia e classifica o nível automaticamente com base na Matriz Porto Seguro.")
     public ProfileResponse submit(@RequestBody @Valid ProfileRequest req, Authentication auth) {
         return profileMapper.toResponse(profileService.createOrUpdate(UUID.fromString(auth.getName()), req));
     }

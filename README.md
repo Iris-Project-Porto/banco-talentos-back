@@ -84,7 +84,15 @@ Os colaboradores podem:
 - Informar skills
 - Participar do processo de avaliação automática
 
-Ao criar ou atualizar um perfil, ele pode ser enviado para aprovação administrativa.
+Perfis de recursos não exigem aprovação manual. O cadastro administrativo cria o perfil
+com `status=ACTIVE` e `resourceStatus=AVAILABLE` e envia as credenciais por e-mail.
+O primeiro preenchimento e as edições mantêm o perfil ativo, preservando perfis
+inativos, alocações e o fluxo de matrícula. A aprovação de contas administrativas
+continua obrigatória.
+
+A migração `V36__activate_pending_resource_profiles.sql` regulariza somente perfis
+`PENDING` vinculados a contas `RESOURCE` com status `ACTIVE`, sem alterar os demais
+dados ou as alocações. Ela é aplicada pelo Flyway na inicialização do backend atualizado.
 
 ---
 
@@ -286,10 +294,10 @@ podem ser `null` quando não se aplicam à operação.
 |----------|----------|----------|
 | GET | `/api/admin/dashboard` | Dashboard administrativo |
 | GET | `/api/admin/profiles` | Lista todos os perfis |
-| GET | `/api/admin/profiles/pendentes` | Lista perfis pendentes |
-| GET | `/api/admin/profiles/ativos` | Lista perfis aprovados |
+| GET | `/api/v1/admin/profiles/pending` | Consulta legada de perfis pendentes; não integra o fluxo de recursos |
+| GET | `/api/v1/admin/profiles/active` | Lista perfis ativos, sem aprovação manual |
 | GET | `/api/admin/profiles/{id}` | Consulta perfil específico |
-| PATCH | `/api/admin/profiles/{id}` | Aprova, rejeita ou altera perfil |
+| PATCH | `/api/v1/admin/profiles/{id}` | Edita dados e gerencia ativação/inativação do perfil |
 
 ---
 
@@ -370,10 +378,12 @@ para acessar recursos protegidos.
 3. Usuário valida a conta.
 4. Usuário realiza login.
 5. Usuário cria ou atualiza seu perfil.
-6. Perfil é enviado para aprovação administrativa.
-7. Administrador revisa e aprova o perfil.
-8. Perfil passa a compor o Central de Recursos.
-9. Dashboards e consultas administrativas passam a considerar o perfil aprovado.
+6. O perfil de uma conta de recurso ativa fica disponível na Central de Recursos sem aprovação manual.
+7. As edições mantêm o perfil ativo e preservam suas alocações e matrícula.
+
+No cadastro feito pelo administrador, a conta e o perfil de recurso já nascem ativos,
+e o recurso recebe um e-mail com as credenciais provisórias. Contas administrativas
+continuam seguindo seu fluxo de aprovação próprio.
 
 ---
 
