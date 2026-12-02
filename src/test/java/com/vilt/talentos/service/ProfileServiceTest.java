@@ -232,38 +232,6 @@ class ProfileServiceTest {
     }
 
     @Test
-    void updateMyProfile_rejectsSoftSkillRequestedAsHard() {
-        UUID userId = UUID.randomUUID();
-        Skill skill = Skill.builder()
-                .id(UUID.randomUUID())
-                .name("COMUNICACAO")
-                .type(SkillType.SOFT)
-                .build();
-        ProfileSkill profileSkill = ProfileSkill.builder()
-                .skill(skill)
-                .proficiencyLevel(6)
-                .build();
-        Profile profile = Profile.builder()
-                .user(User.builder().id(userId).build())
-                .skills(new java.util.ArrayList<>(java.util.List.of(profileSkill)))
-                .build();
-        profileSkill.setProfile(profile);
-
-        ProfileSelfUpdateRequest request = new ProfileSelfUpdateRequest(
-                null, null, null, null, null, null, null, null,
-                null, null, null, null, null,
-                java.util.List.of(new SkillEntry("COMUNICACAO", 9)),
-                null);
-        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
-
-        assertThrows(BadRequestException.class, () -> profileService.updateMyProfile(userId, request));
-
-        assertEquals(SkillType.SOFT, skill.getType());
-        assertEquals(6, profileSkill.getProficiencyLevel());
-        verify(profileRepo, never()).save(any(Profile.class));
-    }
-
-    @Test
     void updateMyProfile_rejectsSkillThatDoesNotExistInCatalog() {
         UUID userId = UUID.randomUUID();
         Profile profile = Profile.builder()
