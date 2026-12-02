@@ -1,6 +1,5 @@
 package com.vilt.talentos.service;
 
-import com.vilt.talentos.config.AppProperties;
 import com.vilt.talentos.dto.AdminUpdateRequest;
 import com.vilt.talentos.dto.ProfileRequest;
 import com.vilt.talentos.dto.ProfileSelfUpdateRequest;
@@ -43,8 +42,6 @@ public class ProfileService {
     private final ProjectRepository projectRepo;
     private final SquadRepository squadRepo;
     private final TalentEvaluationService evaluationService;
-    private final EmailService emailService;
-    private final AppProperties appProperties;
     private final ProfileMapper profileMapper;
     private final AuditLogService auditLogService;
     private final JobPostingAllocationRepository allocationRepo;
@@ -68,9 +65,12 @@ public class ProfileService {
         Map<String, Object> oldValue = isNewProfile ? null : profileAuditSnapshot(profile);
         List<Map<String, Object>> oldSkills = profileSkillSnapshots(profile);
 
-        // Toda submissão pelo recurso deve passar por revisão (status PENDENTE)
-        boolean wasActive = DomainStatus.ACTIVE == profile.getStatus();
-        profile.setStatus(DomainStatus.PENDING);
+        // Ativa apenas perfis pendentes de contas de recurso ativas; preserva inativações e alocações.
+        if (profile.getStatus() == DomainStatus.PENDING
+                && user.getRole() == UserRole.RESOURCE
+                && user.getStatus() == DomainStatus.ACTIVE) {
+            profile.setStatus(DomainStatus.ACTIVE);
+        }
 
         profileMapper.updateEntity(req, profile);
         if (req.photoUrl() != null)
@@ -84,7 +84,7 @@ public class ProfileService {
         reconcileSkills(profile, req.skills(), null);
 
         Profile saved = profileRepo.save(profile);
-        log.info("Perfil salvo e alterado para PENDING. ID do Perfil: {}", saved.getId());
+        log.info("Perfil salvo. ID do Perfil: {}, status: {}", saved.getId(), saved.getStatus());
 
         Map<String, Object> newValue = profileAuditSnapshot(saved);
         recordProfileSkillChanges(oldSkills, profileSkillSnapshots(saved), saved.getUser().getId());
@@ -94,19 +94,6 @@ public class ProfileService {
         } else if (!Objects.equals(oldValue, newValue)) {
             auditLogService.record(AuditOperation.UPDATE, "PROFILE", saved.getId(), saved.getUser().getId(), oldValue,
                     newValue);
-        }
-
-        // Notificar admins se o perfil foi submetido (se estava ATIVO ou se é novo)
-        if (wasActive || isNewProfile) {
-            List<String> adminEmails = userRepo
-                    .findAllByRoleAndStatus(UserRole.ADMIN, DomainStatus.ACTIVE, Pageable.unpaged())
-                    .getContent().stream().map(User::getEmail).toList();
-            if (!adminEmails.isEmpty()) {
-                log.info("Notificando {} administrador(es) sobre o novo perfil pendente do usuário: {}",
-                        adminEmails.size(), user.getName());
-                emailService.sendAdminNewProfileSubmissionEmail(
-                        adminEmails, user.getName(), saved.getJobTitle(), saved.getLevel(), appProperties.getUrl());
-            }
         }
 
         return saved;
@@ -329,7 +316,6 @@ public class ProfileService {
                 });
         Map<String, Object> oldValue = profileAuditSnapshot(profile);
         List<Map<String, Object>> oldSkills = profileSkillSnapshots(profile);
-        DomainStatus oldStatus = profile.getStatus();
         boolean wasAllocatedToProject = profile.getAllocationProject() != null;
         boolean wasAllocatedToSquad = profile.getAllocationSquad() != null;
 
@@ -426,13 +412,6 @@ public class ProfileService {
                     newValue);
         }
         log.info("Perfil ID: {} atualizado administrativamente com sucesso.", profileId);
-
-        // Se o status mudou para ATIVO, notifica o colaborador
-        if (DomainStatus.ACTIVE == saved.getStatus() && DomainStatus.ACTIVE != oldStatus) {
-            log.info("Status do perfil ID: {} mudou para ACTIVE. Disparando notificação para o usuário.", profileId);
-            emailService.sendResourceProfileApprovedEmail(
-                    saved.getUser().getEmail(), saved.getUser().getName(), appProperties.getUrl());
-        }
 
         return saved;
     }

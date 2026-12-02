@@ -1,6 +1,5 @@
 package com.vilt.talentos.service;
 
-import com.vilt.talentos.config.AppProperties;
 import com.vilt.talentos.dto.AdminUpdateRequest;
 import com.vilt.talentos.dto.AdminUpdateRequestFixtures;
 import com.vilt.talentos.dto.ProfileRequest;
@@ -60,10 +59,6 @@ class ProfileServiceTest {
     @Mock
     private AuditLogService auditLogService;
     @Mock
-    private EmailService emailService;
-    @Mock
-    private AppProperties appProperties;
-    @Mock
     private SkillRepository skillRepo;
     @Mock
     private GroupRepository groupRepo;
@@ -78,7 +73,7 @@ class ProfileServiceTest {
     private ProfileService profileService;
 
     @Test
-    void createOrUpdate_WhenProfileIsActive_ShouldBecomePending() {
+    void createOrUpdate_WhenProfileIsActive_ShouldRemainActive() {
         UUID userId = UUID.randomUUID();
         UUID profileId = UUID.randomUUID();
         User user = User.builder().id(userId).email("test@vilt-group.com").build();
@@ -92,7 +87,6 @@ class ProfileServiceTest {
 
         when(userRepo.findById(userId)).thenReturn(Optional.of(user));
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(userRepo.findAllByRoleAndStatus(any(), any(), any())).thenReturn(org.springframework.data.domain.Page.empty());
         when(evaluationService.evaluate(any())).thenReturn(new TalentEvaluationService.Evaluation(ExperienceLevel.PLENO, 50, "Justification"));
         when(profileRepo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         doAnswer(invocation -> {
@@ -105,7 +99,7 @@ class ProfileServiceTest {
 
         Profile result = profileService.createOrUpdate(userId, req);
 
-        assertEquals(DomainStatus.PENDING, result.getStatus(), "Profile status should be PENDING after update by resource");
+        assertEquals(DomainStatus.ACTIVE, result.getStatus(), "Profile should remain active after update by resource");
         ArgumentCaptor<Object> oldValue = ArgumentCaptor.forClass(Object.class);
         ArgumentCaptor<Object> newValue = ArgumentCaptor.forClass(Object.class);
         verify(auditLogService).record(
@@ -114,7 +108,7 @@ class ProfileServiceTest {
         assertEquals("Old area", ((Map<?, ?>) oldValue.getValue()).get("Área"));
         assertEquals(DomainStatus.ACTIVE, ((Map<?, ?>) oldValue.getValue()).get("Status"));
         assertEquals("IT", ((Map<?, ?>) newValue.getValue()).get("Área"));
-        assertEquals(DomainStatus.PENDING, ((Map<?, ?>) newValue.getValue()).get("Status"));
+        assertEquals(DomainStatus.ACTIVE, ((Map<?, ?>) newValue.getValue()).get("Status"));
     }
 
     @Test
@@ -131,7 +125,6 @@ class ProfileServiceTest {
 
         when(userRepo.findById(userId)).thenReturn(Optional.of(user));
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.empty());
-        when(userRepo.findAllByRoleAndStatus(any(), any(), any())).thenReturn(org.springframework.data.domain.Page.empty());
         when(evaluationService.evaluate(any())).thenReturn(
                 new TalentEvaluationService.Evaluation(ExperienceLevel.PLENO, 50, "Justification"));
         doAnswer(invocation -> {
@@ -150,6 +143,8 @@ class ProfileServiceTest {
         Profile result = profileService.createOrUpdate(userId, req);
 
         assertEquals(profileId, result.getId());
+        assertEquals(DomainStatus.ACTIVE, result.getStatus());
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
         ArgumentCaptor<Object> newValue = ArgumentCaptor.forClass(Object.class);
         verify(auditLogService).record(
                 eq(AuditOperation.CREATE), eq("PROFILE"), eq(profileId), eq(userId),
@@ -241,10 +236,10 @@ class ProfileServiceTest {
         ProfileSelfUpdateRequest request = new ProfileSelfUpdateRequest(
                 null, null, null, null, null, null, null, null,
                 null, null, null, null, null,
-                null,
-                java.util.List.of(new SkillEntry("COMUNICACAO", 9)));
+                java.util.List.of(new SkillEntry("JAVA", 9)),
+                null);
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
-        when(skillRepo.findByName("COMUNICACAO")).thenReturn(Optional.empty());
+        when(skillRepo.findByName("JAVA")).thenReturn(Optional.empty());
 
         BadRequestException exception = assertThrows(
                 BadRequestException.class,

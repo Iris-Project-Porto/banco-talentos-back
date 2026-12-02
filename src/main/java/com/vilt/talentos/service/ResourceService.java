@@ -81,7 +81,7 @@ public class ResourceService {
 
         Profile profile = Profile.builder()
                 .user(user)
-                .status(DomainStatus.PENDING)
+                .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.NOT_REQUIRED)
                 .resourceStatus(ResourceStatus.AVAILABLE)
                 .build();

@@ -71,26 +71,6 @@ public class EmailService {
     }
 
     @Async
-    public void sendAdminNewProfileSubmissionEmail(List<String> adminEmails, String userName, String jobTitle, String experienceLevel, String portalUrl) {
-        Map<String, Object> variables = Map.of(
-            "userName", userName,
-            "cargo", jobTitle != null ? jobTitle : "Não informado",
-            "nivelIA", experienceLevel != null ? experienceLevel : "Não avaliado",
-            "portalUrl", portalUrl
-        );
-        sendTemplatedEmail(adminEmails, "ÍRIS | Novo Perfil Pendente", "emails/admin-new-profile-submission", variables);
-    }
-
-    @Async
-    public void sendResourceProfileApprovedEmail(String toEmail, String userName, String portalUrl) {
-        Map<String, Object> variables = Map.of(
-            "userName", userName,
-            "portalUrl", portalUrl
-        );
-        sendTemplatedEmail(List.of(toEmail), "ÍRIS | Perfil Aprovado", "emails/resource-profile-approved", variables);
-    }
-
-    @Async
     public void sendResourceWelcomeEmail(String toEmail, String userName, String userEmail, String provisionalPassword, String loginUrl) {
         Map<String, Object> variables = Map.of(
             "userName", userName,
