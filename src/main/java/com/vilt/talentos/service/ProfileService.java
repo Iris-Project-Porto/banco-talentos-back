@@ -198,8 +198,8 @@ public class ProfileService {
         if (req.cityState() != null)
             profile.setCityState(blankToNull(req.cityState()));
 
-        if (req.skills() != null || req.softSkills() != null) {
-            reconcileSkills(profile, req.skills(), req.softSkills());
+        if (req.skills() != null) {
+            reconcileSkills(profile, req.skills(), null);
         }
 
         Profile saved = profileRepo.save(profile);
