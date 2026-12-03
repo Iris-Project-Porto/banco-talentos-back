@@ -162,7 +162,7 @@ class ProfileServiceTest {
                 .user(User.builder().id(userId).build())
                 .area("Old area")
                 .phone("111")
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
         ProfileSelfUpdateRequest req = new ProfileSelfUpdateRequest(
                 null, null, "New area", null, null, null, null, null,
@@ -204,7 +204,7 @@ class ProfileServiceTest {
                 .id(profileId)
                 .user(user)
                 .status(DomainStatus.ACTIVE)
-                .skills(new java.util.ArrayList<>(java.util.List.of(ps)))
+                .skills(new java.util.LinkedHashSet<>(java.util.List.of(ps)))
                 .build();
         ps.setProfile(profile);
 
@@ -231,7 +231,7 @@ class ProfileServiceTest {
         UUID userId = UUID.randomUUID();
         Profile profile = Profile.builder()
                 .user(User.builder().id(userId).build())
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
         ProfileSelfUpdateRequest request = new ProfileSelfUpdateRequest(
                 null, null, null, null, null, null, null, null,
@@ -259,7 +259,7 @@ class ProfileServiceTest {
                 .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.NOT_REQUIRED)
                 .resourceStatus(ResourceStatus.AVAILABLE)
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
 
         AdminUpdateRequest req = AdminUpdateRequestFixtures.withRegistrationStatus("REQUESTED_VIA_TICKET");
@@ -287,7 +287,7 @@ class ProfileServiceTest {
                     .status(DomainStatus.ACTIVE)
                     .registrationStatus(RegistrationStatus.NOT_REQUIRED)
                     .resourceStatus(ResourceStatus.AVAILABLE)
-                    .skills(new java.util.ArrayList<>())
+                    .skills(new java.util.LinkedHashSet<>())
                     .build();
 
             when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
@@ -312,7 +312,7 @@ class ProfileServiceTest {
                 .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.REQUESTED_VIA_TICKET)
                 .resourceStatus(ResourceStatus.AVAILABLE)
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
 
         AdminUpdateRequest req = AdminUpdateRequestFixtures.withRegistrationStatus("RELEASED");
@@ -336,7 +336,7 @@ class ProfileServiceTest {
                 .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.RELEASED)
                 .resourceStatus(ResourceStatus.ALLOCATED)
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
 
         AdminUpdateRequest req = AdminUpdateRequestFixtures.withRegistrationStatus("NOT_REQUIRED");
@@ -364,7 +364,7 @@ class ProfileServiceTest {
                 .resourceStatus(ResourceStatus.ALLOCATED)
                 .allocationProject(project)
                 .allocationSquad(squad)
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
 
         AdminUpdateRequest req = AdminUpdateRequest.builder()
@@ -395,7 +395,7 @@ class ProfileServiceTest {
                 .resourceStatus(ResourceStatus.ALLOCATED)
                 .allocationProject(currentProject)
                 .allocationSquad(currentSquad)
-                .skills(new java.util.ArrayList<>())
+                .skills(new java.util.LinkedHashSet<>())
                 .build();
 
         AdminUpdateRequest req = AdminUpdateRequest.builder()
