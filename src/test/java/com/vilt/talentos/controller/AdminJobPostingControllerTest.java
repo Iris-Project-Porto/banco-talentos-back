@@ -7,6 +7,7 @@ import com.vilt.talentos.dto.JobPostingAllocationResponse;
 import com.vilt.talentos.dto.JobPostingFilterRequest;
 import com.vilt.talentos.dto.JobPostingRequest;
 import com.vilt.talentos.dto.JobPostingResponse;
+import com.vilt.talentos.dto.JobPostingStatusRequest;
 import com.vilt.talentos.entity.ExperienceLevel;
 import com.vilt.talentos.entity.JobPostingStatus;
 import com.vilt.talentos.service.JobPostingAllocationService;
@@ -291,5 +292,77 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
                                 null,
                                 "admin",
                                 null);
+        }
+
+        @Test
+        @WithMockUser(roles = "ADMIN")
+        @DisplayName("Deve repassar filtros e ordenação padrão por updatedAt DESC ao listar vagas ativas")
+        void listActive_WithFiltersAndDefaultSort_Success() throws Exception {
+                UUID projectId = UUID.randomUUID();
+                JobPostingResponse response = createDummyResponse(UUID.randomUUID(), "Projeto", "Squad", true);
+
+                when(jobPostingService.findAllActive(any(JobPostingFilterRequest.class), any(Pageable.class)))
+                                .thenReturn(new PageImpl<>(List.of(response)));
+
+                mockMvc.perform(get("/api/v1/admin/job-postings/active")
+                                .param("title", "Backend")
+                                .param("modality", "REMOTO")
+                                .param("projectId", projectId.toString())
+                                .param("skills", "Java", "Spring"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.content[0].projectName").value("Projeto"));
+
+                verify(jobPostingService).findAllActive(
+                                org.mockito.ArgumentMatchers.argThat(filters -> filters != null
+                                                && "Backend".equals(filters.title())
+                                                && "REMOTO".equals(filters.modality())
+                                                && projectId.equals(filters.projectId())
+                                                && filters.skills() != null
+                                                && filters.skills().containsAll(List.of("Java", "Spring"))),
+                                org.mockito.ArgumentMatchers.argThat(pageable -> pageable.getPageNumber() == 0
+                                                && pageable.getPageSize() == 20
+                                                && pageable.getSort().getOrderFor("updatedAt") != null
+                                                && pageable.getSort().getOrderFor("updatedAt").isDescending()));
+        }
+
+        @Test
+        @WithMockUser(roles = "ADMIN")
+        @DisplayName("Deve repassar filtros e ordenação padrão por updatedAt DESC ao listar vagas inativas")
+        void listInactive_WithFiltersAndDefaultSort_Success() throws Exception {
+                JobPostingResponse response = createDummyResponse(UUID.randomUUID(), "Projeto", "Squad", false);
+
+                when(jobPostingService.findAllInactive(any(JobPostingFilterRequest.class), any(Pageable.class)))
+                                .thenReturn(new PageImpl<>(List.of(response)));
+
+                mockMvc.perform(get("/api/v1/admin/job-postings/inactive")
+                                .param("status", "CANCELLED"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.content[0].projectName").value("Projeto"));
+
+                verify(jobPostingService).findAllInactive(
+                                org.mockito.ArgumentMatchers.argThat(filters -> filters != null
+                                                && JobPostingStatus.CANCELLED.equals(filters.status())),
+                                org.mockito.ArgumentMatchers.argThat(pageable -> pageable.getPageSize() == 20
+                                                && pageable.getSort().getOrderFor("updatedAt") != null
+                                                && pageable.getSort().getOrderFor("updatedAt").isDescending()));
+        }
+
+        @Test
+        @WithMockUser(roles = "ADMIN")
+        @DisplayName("Deve atualizar status da vaga com sucesso")
+        void updateStatus_Success() throws Exception {
+                UUID id = UUID.randomUUID();
+                JobPostingStatusRequest request = new JobPostingStatusRequest(JobPostingStatus.CANCELLED);
+                JobPostingResponse response = createDummyResponse(id, "Projeto", "Squad", false);
+
+                when(jobPostingService.updateStatus(eq(id), eq(JobPostingStatus.CANCELLED))).thenReturn(response);
+
+                mockMvc.perform(patch("/api/v1/admin/job-postings/{id}/status", id)
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(asJsonString(request)))
+                                .andExpect(status().isOk());
+
+                verify(jobPostingService).updateStatus(id, JobPostingStatus.CANCELLED);
         }
 }
