@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -112,7 +113,7 @@ class JobPostingServiceTest {
                 .jobTitle("Engenheiro de Software Pleno")
                 .allocationSquad(squad)
                 .resourceStatus(ResourceStatus.AVAILABLE)
-                .skills(List.of(
+                .skills(Set.of(
                         ProfileSkill.builder().skill(reactSkill).proficiencyLevel(6).build(),
                         ProfileSkill.builder().skill(typeScriptSkill).proficiencyLevel(6).build(),
                         ProfileSkill.builder().skill(tailwindSkill).proficiencyLevel(3).build()
@@ -126,7 +127,7 @@ class JobPostingServiceTest {
                 .user(user2)
                 .jobTitle("Desenvolvedora Júnior")
                 .resourceStatus(ResourceStatus.AVAILABLE)
-                .skills(List.of(
+                .skills(Set.of(
                         ProfileSkill.builder().skill(reactSkill).proficiencyLevel(2).build()
                 ))
                 .status(DomainStatus.ACTIVE)
@@ -169,7 +170,7 @@ class JobPostingServiceTest {
                 .id(UUID.randomUUID())
                 .user(user1)
                 .jobTitle("Engenheiro Pleno")
-                .skills(List.of(
+                .skills(Set.of(
                         ProfileSkill.builder().skill(reactSkill).proficiencyLevel(6).build(),
                         ProfileSkill.builder().skill(typeScriptSkill).proficiencyLevel(6).build()
                 ))
@@ -181,7 +182,7 @@ class JobPostingServiceTest {
                 .id(UUID.randomUUID())
                 .user(user2)
                 .jobTitle("Desenvolvedora Júnior")
-                .skills(List.of(
+                .skills(Set.of(
                         ProfileSkill.builder().skill(tailwindSkill).proficiencyLevel(1).build()
                 ))
                 .status(DomainStatus.ACTIVE)
@@ -231,7 +232,7 @@ class JobPostingServiceTest {
         Profile profSpecialist = Profile.builder()
                 .id(UUID.randomUUID())
                 .user(user1)
-                .skills(List.of(ProfileSkill.builder().skill(reactSkill).proficiencyLevel(10).build()))
+                .skills(Set.of(ProfileSkill.builder().skill(reactSkill).proficiencyLevel(10).build()))
                 .status(DomainStatus.ACTIVE)
                 .build();
 
