@@ -20,7 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.data.domain.Sort;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,8 +38,7 @@ public class AdminJobPostingController {
     @Operation(summary = "Listar vagas ativas com filtros")
     public Page<JobPostingResponse> listActive(
             JobPostingFilterRequest filters,
-            @PageableDefault(size = 20) Pageable pageable) {
-
+            @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return jobPostingService.findAllActive(filters, pageable);
     }
 
@@ -47,8 +46,7 @@ public class AdminJobPostingController {
     @Operation(summary = "Listar vagas inativas com filtros")
     public Page<JobPostingResponse> listInactive(
             JobPostingFilterRequest filters,
-            @PageableDefault(size = 20) Pageable pageable) {
-
+            @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return jobPostingService.findAllInactive(filters, pageable);
     }
 
@@ -80,8 +78,7 @@ public class AdminJobPostingController {
     @Operation(summary = "Alocar recurso na vaga", description = "Vincula o recurso selecionado à squad e ao projeto da vaga com seu papel/função, atualiza o status do recurso para ALLOCATED e marca a vaga como FILLED.")
     public JobPostingAllocationBatchResponse allocate(
             @PathVariable UUID id,
-            @RequestBody @Valid JobPostingAllocationBatchRequest request
-    ) {
+            @RequestBody @Valid JobPostingAllocationBatchRequest request) {
         return jobPostingAllocationService.allocate(id, request);
     }
 
