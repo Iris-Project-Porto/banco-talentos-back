@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -132,9 +133,50 @@ class ResourceProfileIntegrationTest {
         assertThat(updated.getAbout()).isEqualTo("Atualizado pelo recurso");
         assertThat(updated.getArea()).isEqualTo("Engineering");
         assertThat(updated.getSkills()).hasSize(1);
-        assertThat(updated.getSkills().getFirst().getSkill().getName()).isEqualTo("JAVA");
+        assertThat(updated.getSkills()).singleElement()
+                .extracting(profileSkill -> profileSkill.getSkill().getName()).isEqualTo("JAVA");
         assertListed(created.profileId());
         verifyNoMoreInteractions(emailService);
+    }
+
+    @Test
+    void shouldNotDuplicateSkillsOrDeleteEquipmentsWhenResourceUpdatesProfile() throws Exception {
+        Profile profile = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
+                ResourceStatus.AVAILABLE);
+        Skill skill = persist(Skill.builder().name("JAVA").type(SkillType.HARD).build());
+        persist(ProfileSkill.builder().profile(profile).skill(skill).proficiencyLevel(6).build());
+        for (int i = 1; i <= 3; i++) {
+            persist(ResourceEquipment.builder().profile(profile).hostname("Notebook " + i).build());
+        }
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/api/v1/profile")
+                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skills", hasSize(1)))
+                .andExpect(jsonPath("$.equipments", hasSize(3)));
+
+        mockMvc.perform(get("/api/v1/admin/profiles/active")
+                        .with(user(admin.getId().toString()).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].skills", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].equipments", hasSize(3)));
+
+        mockMvc.perform(patch("/api/v1/profile")
+                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"about\":\"Atualizado\",\"skills\":[{\"name\":\"JAVA\",\"proficiencyLevel\":8}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.skills", hasSize(1)))
+                .andExpect(jsonPath("$.equipments", hasSize(3)));
+
+        entityManager.flush();
+        entityManager.clear();
+        Profile updated = entityManager.find(Profile.class, profile.getId());
+        assertThat(updated.getSkills()).singleElement()
+                .satisfies(savedSkill -> assertThat(savedSkill.getProficiencyLevel()).isEqualTo(8));
+        assertThat(updated.getEquipments()).hasSize(3);
     }
 
     @Test
