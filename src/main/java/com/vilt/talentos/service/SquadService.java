@@ -52,12 +52,6 @@ public class SquadService {
         }
 
         Page<SquadResponse> page = squadPage.map(mapper::toResponse);
-
-        if (page.isEmpty()) {
-            log.warn("Busca por squads ativas retornou vazia.");
-            throw new ResourceNotFoundException("Nenhuma squad ativa encontrada.");
-        }
-
         return withMemberCounts(page);
     }
 
@@ -70,12 +64,6 @@ public class SquadService {
         }
 
         Page<SquadResponse> page = squadPage.map(mapper::toResponse);
-
-        if (page.isEmpty()) {
-            log.warn("Busca por squads inativas retornou vazia.");
-            throw new ResourceNotFoundException("Nenhuma squad inativa encontrada.");
-        }
-
         return withMemberCounts(page);
     }
 
@@ -95,6 +83,9 @@ public class SquadService {
     }
 
     private Page<SquadResponse> withMemberCounts(Page<SquadResponse> page) {
+        if (page.isEmpty()) {
+            return page;
+        }
         Map<UUID, Long> counts = profileRepo.countMembersBySquadIds(
                 page.getContent().stream().map(SquadResponse::id).toList());
         return page.map(squad -> squad.withMembers(counts.getOrDefault(squad.id(), 0L)));
