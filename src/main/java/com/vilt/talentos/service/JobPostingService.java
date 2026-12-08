@@ -165,7 +165,6 @@ public class JobPostingService {
     private Map<String, Object> jobPostingAuditSnapshot(JobPostingResponse jobPosting) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         putIfNotNull(snapshot, "ID", jobPosting.id());
-        putIfNotNull(snapshot, "Código da vaga", jobPosting.vacancyCode());
         putIfNotNull(snapshot, "Título", jobPosting.title());
         putIfNotNull(snapshot, "Projeto", jobPosting.projectName());
         putIfNotNull(snapshot, "ID do projeto", jobPosting.projectId());

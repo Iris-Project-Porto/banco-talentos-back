@@ -7,7 +7,6 @@ import java.util.UUID;
 
 @ParameterObject 
 public record JobPostingFilterRequest(
-        String vacancyCode,
         String title,
         UUID projectId,
         UUID squadId,

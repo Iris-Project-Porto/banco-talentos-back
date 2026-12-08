@@ -11,7 +11,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record JobPostingResponse(
         UUID id,
-        String vacancyCode,
         String title,
         String projectName,
         UUID projectId,

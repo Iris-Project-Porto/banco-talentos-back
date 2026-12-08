@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -79,14 +78,14 @@ class AdminJobPostingPaginationIntegrationTest {
     @ValueSource(strings = {"active", "inactive"})
     void shouldUseDefaultPaginationAndReturnAccurateTotals(String endpoint) throws Exception {
         expectPage(list(endpoint), 0, 20, 20, POSTINGS_PER_ENDPOINT, 2)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 0)))
-                .andExpect(jsonPath("$.content[19].vacancyCode").value(code(endpoint, 19)))
+                .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 00"))
+                .andExpect(jsonPath("$.content[19].title").value("Desenvolvedor Backend 19"))
                 .andExpect(jsonPath("$.content[0].skills.length()").value(2));
 
         expectPage(list(endpoint).param("page", "1").param("size", "20"), 1, 20, 5,
                 POSTINGS_PER_ENDPOINT, 2)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 20)))
-                .andExpect(jsonPath("$.content[4].vacancyCode").value(code(endpoint, 24)));
+                .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 20"))
+                .andExpect(jsonPath("$.content[4].title").value("Desenvolvedor Backend 24"));
     }
 
     @ParameterizedTest
@@ -97,7 +96,6 @@ class AdminJobPostingPaginationIntegrationTest {
 
         expectPage(list(endpoint).param("title", "BACKEND 00").param("page", "0").param("size", "20"),
                 0, 20, 1, 1, 1)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 0)))
                 .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 00"));
     }
 
@@ -108,22 +106,7 @@ class AdminJobPostingPaginationIntegrationTest {
 
         expectPage(list(endpoint).param("title", "BACKEND 24").param("page", "0").param("size", "20"),
                 0, 20, 1, 1, 1)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 24)));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"active", "inactive"})
-    void shouldFilterVacancyCodeAcrossPagesAndCombineItWithTitle(String endpoint) throws Exception {
-        expectPage(list(endpoint).param("vacancyCode", code(endpoint, 24).toLowerCase(Locale.ROOT))
-                        .param("page", "0").param("size", "20"), 0, 20, 1, 1, 1)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 24)));
-
-        expectPage(list(endpoint).param("vacancyCode", "-024").param("title", "backend")
-                        .param("page", "0").param("size", "20"), 0, 20, 1, 1, 1)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 24)));
-
-        expectPage(list(endpoint).param("vacancyCode", "-024").param("title", "backend 00")
-                .param("page", "0").param("size", "20"), 0, 20, 0, 0, 0);
+                .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 24"));
     }
 
     @ParameterizedTest
@@ -132,12 +115,12 @@ class AdminJobPostingPaginationIntegrationTest {
         // Ten matches: a full page forces the count query despite the fetch of two skills per posting.
         expectPage(list(endpoint).param("title", "BACKEND 0").param("page", "2").param("size", "3"),
                 2, 3, 3, 10, 4)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 6)))
-                .andExpect(jsonPath("$.content[2].vacancyCode").value(code(endpoint, 8)));
+                .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 06"))
+                .andExpect(jsonPath("$.content[2].title").value("Desenvolvedor Backend 08"));
 
         expectPage(list(endpoint).param("title", "BACKEND 0").param("page", "3").param("size", "3"),
                 3, 3, 1, 10, 4)
-                .andExpect(jsonPath("$.content[0].vacancyCode").value(code(endpoint, 9)));
+                .andExpect(jsonPath("$.content[0].title").value("Desenvolvedor Backend 09"));
     }
 
     @ParameterizedTest
@@ -150,7 +133,6 @@ class AdminJobPostingPaginationIntegrationTest {
     private void seedPostings(String endpoint, List<JobPostingStatus> statuses, List<Skill> skills) {
         for (int index = 0; index < POSTINGS_PER_ENDPOINT; index++) {
             JobPosting posting = JobPosting.builder()
-                    .vacancyCode(code(endpoint, index))
                     .title("Desenvolvedor Backend %02d".formatted(index))
                     .experienceLevel(ExperienceLevel.PLENO)
                     .recruiter("Recrutador")
@@ -166,7 +148,7 @@ class AdminJobPostingPaginationIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder list(String endpoint) {
-        return get("/api/v1/admin/job-postings/{endpoint}", endpoint).param("sort", "vacancyCode,asc");
+        return get("/api/v1/admin/job-postings/{endpoint}", endpoint).param("sort", "title,asc");
     }
 
     private ResultActions expectPage(MockHttpServletRequestBuilder request, int page, int size,
@@ -178,9 +160,5 @@ class AdminJobPostingPaginationIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(contentSize))
                 .andExpect(jsonPath("$.totalElements").value(totalElements))
                 .andExpect(jsonPath("$.totalPages").value(totalPages));
-    }
-
-    private String code(String endpoint, int index) {
-        return "%s-%03d".formatted(endpoint.toUpperCase(Locale.ROOT), index);
     }
 }
