@@ -19,9 +19,6 @@ public class JobPosting extends BaseAuditableEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "vacancy_code", unique = true)
-    private String vacancyCode;
-
     @Column(nullable = false)
     private String title;
 

@@ -39,7 +39,7 @@ public class AuditLogService {
     private static final Map<String, List<String>> SNAPSHOT_ENTITY_NAME_KEYS = Map.of(
             "PROJECT", List.of("Nome"),
             "SQUAD", List.of("Nome"),
-            "JOB_POSTING", List.of("Título", "Código da vaga"),
+            "JOB_POSTING", List.of("Título"),
             "PROFILE_SKILL", List.of("Skill"),
             "SKILL", List.of("Nome"),
             "RESOURCE_EQUIPMENT", List.of(

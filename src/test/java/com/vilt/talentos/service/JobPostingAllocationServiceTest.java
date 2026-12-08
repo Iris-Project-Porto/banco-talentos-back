@@ -81,7 +81,6 @@ class JobPostingAllocationServiceTest {
 
         jobPosting = JobPosting.builder()
                 .id(jobPostingId)
-                .vacancyCode("VAG-001")
                 .title("Tech Lead Frontend")
                 .project(project)
                 .squad(squad)
@@ -120,7 +119,7 @@ class JobPostingAllocationServiceTest {
         jobPosting.setSelectedCandidateIds(new ArrayList<>(List.of(profileId)));
 
         JobPostingResponse filledResponse = new JobPostingResponse(
-                jobPostingId, "VAG-001", "Tech Lead Frontend", project.getName(), project.getId(),
+                jobPostingId, "Tech Lead Frontend", project.getName(), project.getId(),
                 squad.getName(), squad.getId(), ExperienceLevel.SENIOR, "Sênior", null,
                 "Ana Recrutadora", 8, JobPostingStatus.FILLED, "REMOTO", null,
                 jobPosting.getOpeningDate(), null, false, true, List.of(), List.of(), Instant.now(), Instant.now(), "Admin", "Admin Teste"

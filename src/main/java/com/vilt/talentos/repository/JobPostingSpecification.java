@@ -41,10 +41,6 @@ public class JobPostingSpecification {
                 return cb.and(predicates.toArray(new Predicate[0]));
 
             // busca textual
-            if (StringUtils.hasText(filters.vacancyCode())) {
-                predicates.add(
-                        cb.like(cb.lower(root.get("vacancyCode")), "%" + filters.vacancyCode().toLowerCase() + "%"));
-            }
             if (StringUtils.hasText(filters.title())) {
                 predicates.add(cb.like(cb.lower(root.get("title")), "%" + filters.title().toLowerCase() + "%"));
             }

@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.UUID;
 
 public record JobPostingRequest(
-        String vacancyCode,
-
         @NotBlank(message = "O título da vaga é obrigatório")
         String title,
 

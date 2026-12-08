@@ -54,7 +54,8 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
 
                 mockMvc.perform(get("/api/v1/admin/job-postings/active"))
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.content[0].projectName").value("Projeto"));
+                                .andExpect(jsonPath("$.content[0].projectName").value("Projeto"))
+                                .andExpect(jsonPath("$.content[0].vacancyCode").doesNotExist());
         }
 
         @Test
@@ -155,7 +156,7 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
                                                 "Tech Lead Frontend")));
 
                 JobPostingResponse filledResponse = new JobPostingResponse(
-                                jobId, "VAC-001", "Title", "Projeto", UUID.randomUUID(), "Squad", UUID.randomUUID(),
+                                jobId, "Title", "Projeto", UUID.randomUUID(), "Squad", UUID.randomUUID(),
                                 ExperienceLevel.SENIOR, "Senior", "Description", "Recruiter", 4,
                                 JobPostingStatus.FILLED, "Remote", "Notes", Instant.now(), null, false, true,
                                 List.of(), List.of(), Instant.now(), Instant.now(), "admin", "admin");
@@ -190,7 +191,7 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
                                 resourceId, LocalDate.of(2026, 11, 11), "Dev Frontend");
 
                 JobPostingResponse filledResponse = new JobPostingResponse(
-                                jobId, "VAC-001", "Title", "Projeto", UUID.randomUUID(), "Squad", UUID.randomUUID(),
+                                jobId, "Title", "Projeto", UUID.randomUUID(), "Squad", UUID.randomUUID(),
                                 ExperienceLevel.SENIOR, "Senior", "Description", "Recruiter", 4,
                                 JobPostingStatus.FILLED, "Remote", "Notes", Instant.now(), null, false, true,
                                 List.of(), List.of(), Instant.now(), Instant.now(), "admin", "admin");
@@ -247,7 +248,6 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
 
         private JobPostingRequest createDummyRequest(UUID projectId, UUID squadId) {
                 return new JobPostingRequest(
-                                "VAC-001",
                                 "Title",
                                 projectId,
                                 squadId,
@@ -268,7 +268,6 @@ class AdminJobPostingControllerTest extends BaseControllerTest {
         private JobPostingResponse createDummyResponse(UUID id, String projectName, String squadName, boolean active) {
                 return new JobPostingResponse(
                                 id,
-                                "VAC-001",
                                 "Title",
                                 projectName,
                                 UUID.randomUUID(),
