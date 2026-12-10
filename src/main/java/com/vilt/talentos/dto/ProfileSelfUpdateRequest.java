@@ -18,6 +18,7 @@ public record ProfileSelfUpdateRequest(
         String postalCode,
         String cityState,
         List<SkillEntry> skills,
-        List<SkillEntry> softSkills
+        List<SkillEntry> softSkills,
+        String levelOverride
 ) {
 }

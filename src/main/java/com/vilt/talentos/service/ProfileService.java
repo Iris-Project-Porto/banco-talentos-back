@@ -75,6 +75,8 @@ public class ProfileService {
         profileMapper.updateEntity(req, profile);
         if (req.photoUrl() != null)
             profile.setPhotoUrl(sanitizePhotoUrl(req.photoUrl()));
+        if (req.levelOverride() != null)
+            profile.setLevelOverride(blankToNull(req.levelOverride()));
 
         // Matrícula é preenchida apenas pelo admin
         profile.setLevel(evaluation.nivel().name());
@@ -119,6 +121,7 @@ public class ProfileService {
         snapshot.put("Quantidade de certificações", profile.getCertificationsCount());
         snapshot.put("Nível de acompanhamento", profile.getMonitoringLevel());
         snapshot.put("Nível", profile.getLevel());
+        snapshot.put("Senioridade (override)", profile.getLevelOverride());
         snapshot.put("Pontuação do nível", profile.getLevelScore());
         snapshot.put("Justificativa do nível", profile.getLevelJustification());
         snapshot.put("Anos de experiência", profile.getExperienceYears());
@@ -184,6 +187,8 @@ public class ProfileService {
             profile.setPostalCode(normalizePostalCode(req.postalCode()));
         if (req.cityState() != null)
             profile.setCityState(blankToNull(req.cityState()));
+        if (req.levelOverride() != null)
+            profile.setLevelOverride(blankToNull(req.levelOverride()));
 
         if (req.skills() != null) {
             reconcileSkills(profile, req.skills(), null);
