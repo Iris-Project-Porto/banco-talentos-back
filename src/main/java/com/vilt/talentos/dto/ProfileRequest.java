@@ -47,6 +47,8 @@ public record ProfileRequest(
     String postalCode,
     String cityState,
 
-    List<SkillEntry> skills
+    List<SkillEntry> skills,
+
+    String levelOverride
 ) {
 }

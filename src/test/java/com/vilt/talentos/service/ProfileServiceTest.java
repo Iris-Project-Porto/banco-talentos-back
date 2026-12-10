@@ -39,6 +39,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -82,7 +83,7 @@ class ProfileServiceTest {
                 null, "Dev", "IT",
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
-                null
+                null, null
         );
 
         when(userRepo.findById(userId)).thenReturn(Optional.of(user));
@@ -120,7 +121,7 @@ class ProfileServiceTest {
                 null, "Dev", "IT",
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
-                null
+                null, "Sr"
         );
 
         when(userRepo.findById(userId)).thenReturn(Optional.of(user));
@@ -151,6 +152,7 @@ class ProfileServiceTest {
                 isNull(), newValue.capture());
         assertEquals("IT", ((Map<?, ?>) newValue.getValue()).get("Área"));
         assertEquals(ExperienceLevel.PLENO.name(), ((Map<?, ?>) newValue.getValue()).get("Nível"));
+        assertEquals("Sr", result.getLevelOverride());
     }
 
     @Test
@@ -166,7 +168,7 @@ class ProfileServiceTest {
                 .build();
         ProfileSelfUpdateRequest req = new ProfileSelfUpdateRequest(
                 null, null, "New area", null, null, null, null, null,
-                null, "222", null, null, null, null, null);
+                null, "222", null, null, null, null, null, "Sr");
 
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(profileRepo.save(profile)).thenReturn(profile);
@@ -182,6 +184,27 @@ class ProfileServiceTest {
         assertEquals("111", ((Map<?, ?>) oldValue.getValue()).get("Telefone"));
         assertEquals("New area", ((Map<?, ?>) newValue.getValue()).get("Área"));
         assertEquals("222", ((Map<?, ?>) newValue.getValue()).get("Telefone"));
+        assertEquals("Sr", profile.getLevelOverride());
+        assertEquals("Sr", ((Map<?, ?>) newValue.getValue()).get("Senioridade (override)"));
+    }
+
+    @Test
+    void updateMyProfile_clearsLevelOverrideWhenBlank() {
+        UUID userId = UUID.randomUUID();
+        Profile profile = Profile.builder()
+                .user(User.builder().id(userId).build())
+                .levelOverride("Sr")
+                .skills(new java.util.LinkedHashSet<>())
+                .build();
+        ProfileSelfUpdateRequest request = new ProfileSelfUpdateRequest(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, "");
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(profileRepo.save(profile)).thenReturn(profile);
+
+        profileService.updateMyProfile(userId, request);
+
+        assertNull(profile.getLevelOverride());
     }
 
     @Test
@@ -237,6 +260,7 @@ class ProfileServiceTest {
                 null, null, null, null, null, null, null, null,
                 null, null, null, null, null,
                 java.util.List.of(new SkillEntry("JAVA", 9)),
+                null,
                 null);
         when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
         when(skillRepo.findByName("JAVA")).thenReturn(Optional.empty());

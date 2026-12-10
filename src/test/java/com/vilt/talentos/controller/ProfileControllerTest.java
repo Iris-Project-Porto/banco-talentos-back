@@ -65,7 +65,7 @@ class ProfileControllerTest extends BaseControllerTest {
                 null, "Senior Developer", "Engineering",
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
-                Collections.emptyList()
+                Collections.emptyList(), null
         );
         Profile profile = Profile.builder().id(profileResponse.id()).build();
         ProfileResponse seniorResponse = ProfileResponseFixtures.basic(
