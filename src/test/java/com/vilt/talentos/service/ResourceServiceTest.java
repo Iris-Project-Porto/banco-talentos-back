@@ -57,7 +57,7 @@ class ResourceServiceTest {
     private ResourceService resourceService;
 
     @Test
-    void createByAdmin_ShouldCreateActiveProfileAndSendWelcomeEmail() {
+    void createByAdmin_ShouldCreatePendingProfileAndSendWelcomeEmail() {
         UUID groupId = UUID.randomUUID();
         Group group = Group.builder().id(groupId).name("Delivery").build();
         CreateResourceRequest request = new CreateResourceRequest(
@@ -103,7 +103,7 @@ class ResourceServiceTest {
         verify(profileRepo).save(profileCaptor.capture());
         Profile savedProfile = profileCaptor.getValue();
         assertEquals(DomainStatus.ACTIVE, savedProfile.getStatus());
-        assertEquals(ResourceStatus.AVAILABLE, savedProfile.getResourceStatus());
+        assertEquals(ResourceStatus.PENDING_REGISTRATION, savedProfile.getResourceStatus());
         assertEquals(RegistrationStatus.NOT_REQUIRED, savedProfile.getRegistrationStatus());
 
         verify(emailService).sendResourceWelcomeEmail(
