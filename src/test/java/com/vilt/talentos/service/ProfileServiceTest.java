@@ -17,6 +17,7 @@ import com.vilt.talentos.entity.Skill;
 import com.vilt.talentos.entity.SkillType;
 import com.vilt.talentos.entity.Squad;
 import com.vilt.talentos.entity.User;
+import com.vilt.talentos.entity.UserRole;
 import com.vilt.talentos.exception.BadRequestException;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.repository.GroupRepository;
@@ -72,6 +73,42 @@ class ProfileServiceTest {
 
     @InjectMocks
     private ProfileService profileService;
+
+    @Test
+    void createOrUpdate_WhenResourceCompletesPendingProfile_ShouldBecomeAvailable() {
+        UUID userId = UUID.randomUUID();
+        UUID profileId = UUID.randomUUID();
+        User user = User.builder()
+                .id(userId)
+                .email("test@vilt-group.com")
+                .role(UserRole.RESOURCE)
+                .status(DomainStatus.ACTIVE)
+                .build();
+        Profile profile = Profile.builder()
+                .id(profileId)
+                .user(user)
+                .status(DomainStatus.ACTIVE)
+                .resourceStatus(ResourceStatus.PENDING_REGISTRATION)
+                .build();
+        ProfileRequest req = new ProfileRequest(
+                null, "Dev", "IT",
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null
+        );
+
+        when(userRepo.findById(userId)).thenReturn(Optional.of(user));
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+        when(evaluationService.evaluate(any())).thenReturn(
+                new TalentEvaluationService.Evaluation(ExperienceLevel.PLENO, 50, "Justification"));
+        when(profileRepo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        doAnswer(invocation -> null).when(profileMapper).updateEntity(any(), any());
+
+        Profile result = profileService.createOrUpdate(userId, req);
+
+        assertEquals(DomainStatus.ACTIVE, result.getStatus());
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
+    }
 
     @Test
     void createOrUpdate_WhenProfileIsActive_ShouldRemainActive() {

@@ -71,6 +71,11 @@ public class ProfileService {
                 && user.getStatus() == DomainStatus.ACTIVE) {
             profile.setStatus(DomainStatus.ACTIVE);
         }
+        if (user.getRole() == UserRole.RESOURCE
+                && user.getStatus() == DomainStatus.ACTIVE
+                && profile.getResourceStatus() == ResourceStatus.PENDING_REGISTRATION) {
+            profile.setResourceStatus(ResourceStatus.AVAILABLE);
+        }
 
         profileMapper.updateEntity(req, profile);
         if (req.photoUrl() != null)
