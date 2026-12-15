@@ -6,6 +6,7 @@ import com.vilt.talentos.dto.ProfileSelfUpdateRequest;
 import com.vilt.talentos.dto.SkillEntry;
 import com.vilt.talentos.entity.*;
 import com.vilt.talentos.exception.BadRequestException;
+import com.vilt.talentos.exception.ConflictException;
 import com.vilt.talentos.exception.ResourceNotFoundException;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.repository.*;
@@ -131,6 +132,13 @@ public class ProfileService {
         snapshot.put("URL do LinkedIn", profile.getLinkedinUrl());
         snapshot.put("URL do GitHub", profile.getGithubUrl());
         snapshot.put("Papel em revisão de código", profile.getCodeReviewRole());
+        snapshot.put("Status do recurso", profile.getResourceStatus());
+        snapshot.put("Projeto alocado", profile.getAllocationProject() != null
+                ? profile.getAllocationProject().getId()
+                : null);
+        snapshot.put("Squad alocada", profile.getAllocationSquad() != null
+                ? profile.getAllocationSquad().getId()
+                : null);
         snapshot.put("Status", profile.getStatus());
         snapshot.put("Skills", profile.getSkills().stream()
                 .sorted(Comparator
@@ -418,6 +426,36 @@ public class ProfileService {
         }
         log.info("Perfil ID: {} atualizado administrativamente com sucesso.", profileId);
 
+        return saved;
+    }
+
+    @Transactional
+    public Profile deactivateProfile(UUID profileId) {
+        Profile profile = getById(profileId);
+        if (profile.getStatus() != DomainStatus.PENDING && profile.getStatus() != DomainStatus.ACTIVE) {
+            throw new ConflictException("Somente perfis pendentes ou ativos podem ser inativados.");
+        }
+
+        Map<String, Object> oldValue = profileAuditSnapshot(profile);
+        if (profile.getStatus() == DomainStatus.ACTIVE) {
+            allocationRepo.deactivateByProfileId(profileId);
+            profile.setAllocationProject(null);
+            profile.setAllocationSquad(null);
+            resetAllocationStatusLabel(profile);
+            profile.setResourceStatus(ResourceStatus.AVAILABLE);
+        }
+
+        profile.setStatus(DomainStatus.INACTIVE);
+        Profile saved = profileRepo.save(profile);
+        Map<String, Object> newValue = profileAuditSnapshot(saved);
+        auditLogService.record(
+                AuditOperation.UPDATE,
+                "PROFILE",
+                saved.getId(),
+                saved.getUser().getId(),
+                oldValue,
+                newValue);
+        log.info("Perfil {} inativado com sucesso.", profileId);
         return saved;
     }
 

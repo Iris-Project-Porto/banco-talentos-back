@@ -74,6 +74,12 @@ public class AdminController {
         return profileMapper.toResponse(profileService.adminUpdate(id, req));
     }
 
+    @PostMapping("/profiles/{id}/deactivate")
+    @Operation(summary = "Inativar perfil", description = "Inativa um perfil pendente ou ativo, desalocando-o caso esteja ativo.")
+    public ProfileResponse deactivateProfile(@PathVariable UUID id) {
+        return profileMapper.toResponse(profileService.deactivateProfile(id));
+    }
+
     @PostMapping("/resources")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cadastrar recurso", description = "Cria um usuário recurso com senha provisória e perfil ATIVO e DISPONÍVEL, sem aprovação manual. As credenciais são enviadas por e-mail.")
