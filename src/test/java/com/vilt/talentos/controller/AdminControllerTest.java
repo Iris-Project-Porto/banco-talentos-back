@@ -90,6 +90,27 @@ class AdminControllerTest extends BaseControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve listar perfis inativos com sucesso")
+    void inativos_Success() throws Exception {
+        profile.setStatus(DomainStatus.INACTIVE);
+        ProfileResponse inactiveResponse = ProfileResponseFixtures.basic(
+                profile.getId(), "Test", "test@test.com", "Group", null, DomainStatus.INACTIVE);
+        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(inactiveResponse);
+
+        mockMvc.perform(get("/api/v1/admin/profiles/inactive")
+                        .param("skill", "Java")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].status").value("INACTIVE"));
+
+        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), eq("Java"), any(Pageable.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve listar perfis pendentes com sucesso")
     void pending_Success() throws Exception {
         profile.setStatus(DomainStatus.PENDING);
