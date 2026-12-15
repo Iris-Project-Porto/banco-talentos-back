@@ -138,6 +138,22 @@ class AdminControllerTest extends BaseControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve inativar perfil")
+    void deactivateProfile_Success() throws Exception {
+        UUID id = profile.getId();
+        when(profileService.deactivateProfile(id)).thenReturn(profile);
+        when(profileMapper.toResponse(profile)).thenReturn(profileResponse);
+
+        mockMvc.perform(post("/api/v1/admin/profiles/{id}/deactivate", id)
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()));
+
+        verify(profileService).deactivateProfile(id);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve obter KPIs do dashboard com sucesso")
     void dashboard_Success() throws Exception {
         DashboardKpisResponse response = new DashboardKpisResponse(
