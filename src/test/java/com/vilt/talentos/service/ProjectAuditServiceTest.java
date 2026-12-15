@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -68,11 +69,17 @@ class ProjectAuditServiceTest {
 
     @Test
     void shouldAuditProjectCreate() {
-        ProjectRequest request = new ProjectRequest("Projeto A", "Descricao", null, null);
+        UUID squadId = UUID.randomUUID();
+        ProjectRequest request = new ProjectRequest("Projeto A", "Descricao", null, List.of(squadId));
         Project project = Project.builder().name("Projeto A").description("Descricao").active(true).build();
+        project.setSquads(new ArrayList<>());
         Project saved = Project.builder().id(UUID.randomUUID()).name("Projeto A").description("Descricao").active(true).build();
+        saved.setSquads(new ArrayList<>());
+        Squad squad = Squad.builder().id(squadId).name("Squad A").active(true).build();
         when(mapper.toEntity(request)).thenReturn(project);
         when(projectRepo.save(project)).thenReturn(saved);
+        when(squadRepo.findById(squadId)).thenReturn(Optional.of(squad));
+        when(squadRepo.save(squad)).thenReturn(squad);
         when(projectRepo.findWithSquadsById(saved.getId())).thenReturn(Optional.of(saved));
         when(mapper.toResponse(saved, squadMapper)).thenReturn(anyResponse(saved.getId()));
 
@@ -83,10 +90,28 @@ class ProjectAuditServiceTest {
     }
 
     @Test
+    void shouldRejectProjectCreateWithoutSquad() {
+        ProjectRequest request = new ProjectRequest("Projeto A", "Descricao", null, null);
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(com.vilt.talentos.exception.BadRequestException.class)
+                .hasMessage("É obrigatório vincular pelo menos uma squad ao projeto.");
+
+        org.mockito.Mockito.verifyNoInteractions(projectRepo, mapper, auditLogService);
+    }
+
+    @Test
     void shouldAuditProjectUpdate() {
         UUID id = UUID.randomUUID();
         ProjectRequest request = new ProjectRequest("Projeto B", "Nova descricao", null, null);
         Project project = Project.builder().id(id).name("Projeto A").description("Antiga").active(true).build();
+        Squad existingSquad = Squad.builder()
+                .id(UUID.randomUUID())
+                .name("Squad existente")
+                .project(project)
+                .active(true)
+                .build();
+        project.setSquads(new ArrayList<>(List.of(existingSquad)));
         when(projectRepo.findWithSquadsById(id)).thenReturn(Optional.of(project));
         org.mockito.Mockito.doAnswer(invocation -> {
             project.setName(request.name());
@@ -160,20 +185,13 @@ class ProjectAuditServiceTest {
         project.setSquads(new ArrayList<>(List.of(squad)));
         ProjectRequest request = new ProjectRequest("Projeto Atlas", null, null, List.of());
         when(projectRepo.findWithSquadsById(projectId)).thenReturn(Optional.of(project));
-        when(projectRepo.save(project)).thenReturn(project);
-        when(squadRepo.findById(squadId)).thenReturn(Optional.of(squad));
-        when(squadRepo.save(squad)).thenReturn(squad);
-        when(mapper.toResponse(project, squadMapper)).thenReturn(anyResponse(projectId));
 
-        service.update(projectId, request);
+        assertThatThrownBy(() -> service.update(projectId, request))
+                .isInstanceOf(com.vilt.talentos.exception.BadRequestException.class)
+                .hasMessage("É obrigatório vincular pelo menos uma squad ao projeto.");
 
-        assertThat(squad.getProject()).isNull();
-        verify(auditLogService).record(
-                eq(com.vilt.talentos.entity.AuditOperation.UPDATE),
-                eq("PROJECT"), eq(projectId), any(), org.mockito.ArgumentMatchers.argThat(value ->
-                        value instanceof Map<?, ?> snapshot
-                                && "Squad removida".equals(snapshot.get("Evento"))
-                                && "Squad de Dados".equals(snapshot.get("Squad relacionada"))));
+        org.mockito.Mockito.verify(projectRepo, org.mockito.Mockito.never()).save(project);
+        org.mockito.Mockito.verifyNoInteractions(squadRepo, mapper, auditLogService);
     }
 
     @Test
