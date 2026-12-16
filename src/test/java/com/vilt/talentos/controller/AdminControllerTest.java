@@ -8,7 +8,6 @@ import com.vilt.talentos.dto.ProfileResponse;
 import com.vilt.talentos.dto.ProfileResponseFixtures;
 import com.vilt.talentos.entity.DomainStatus;
 import com.vilt.talentos.entity.Profile;
-import com.vilt.talentos.entity.ResourceStatus;
 import com.vilt.talentos.entity.User;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.service.AdminService;
@@ -68,7 +67,7 @@ class AdminControllerTest extends BaseControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve listar todos os perfis com sucesso")
     void all_Success() throws Exception {
-        when(profileService.getAllWithFilters(isNull(), isNull(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileService.getAllWithFilters(isNull(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(any(Profile.class))).thenReturn(profileResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles"))
@@ -79,24 +78,9 @@ class AdminControllerTest extends BaseControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    @DisplayName("Deve filtrar perfis pelo status do recurso")
-    void all_FiltersByResourceStatus() throws Exception {
-        when(profileService.getAllWithFilters(isNull(), eq(ResourceStatus.PENDING_REGISTRATION), isNull(),
-                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
-
-        mockMvc.perform(get("/api/v1/admin/profiles")
-                        .param("resourceStatus", "PENDING_REGISTRATION"))
-                .andExpect(status().isOk());
-
-        verify(profileService).getAllWithFilters(isNull(), eq(ResourceStatus.PENDING_REGISTRATION), isNull(),
-                any(Pageable.class));
-    }
-
-    @Test
-    @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve listar perfis ativos com sucesso")
     void ativos_Success() throws Exception {
-        when(profileService.getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileService.getAllWithFilters(eq(DomainStatus.ACTIVE), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(any(Profile.class))).thenReturn(profileResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles/active"))

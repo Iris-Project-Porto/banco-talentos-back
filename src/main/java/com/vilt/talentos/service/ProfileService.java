@@ -72,11 +72,6 @@ public class ProfileService {
                 && user.getStatus() == DomainStatus.ACTIVE) {
             profile.setStatus(DomainStatus.ACTIVE);
         }
-        if (user.getRole() == UserRole.RESOURCE
-                && user.getStatus() == DomainStatus.ACTIVE
-                && profile.getResourceStatus() == ResourceStatus.PENDING_REGISTRATION) {
-            profile.setResourceStatus(ResourceStatus.AVAILABLE);
-        }
 
         profileMapper.updateEntity(req, profile);
         if (req.photoUrl() != null)
@@ -110,7 +105,6 @@ public class ProfileService {
     private Map<String, Object> profileAuditSnapshot(Profile profile) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("URL da foto", profile.getPhotoUrl());
-        snapshot.put("Status do recurso", profile.getResourceStatus());
         snapshot.put("Cargo", profile.getJobTitle());
         snapshot.put("Contato", profile.getContact());
         snapshot.put("E-mail de contato", profile.getContactEmail());
@@ -208,18 +202,6 @@ public class ProfileService {
             reconcileSkills(profile, req.skills(), null);
         }
 
-        if (profile.getUser().getRole() == UserRole.RESOURCE
-                && profile.getUser().getStatus() == DomainStatus.ACTIVE
-                && req.area() != null
-                && !req.area().isBlank()) {
-            if (profile.getStatus() == DomainStatus.PENDING) {
-                profile.setStatus(DomainStatus.ACTIVE);
-            }
-            if (profile.getResourceStatus() == ResourceStatus.PENDING_REGISTRATION) {
-                profile.setResourceStatus(ResourceStatus.AVAILABLE);
-            }
-        }
-
         Profile saved = profileRepo.save(profile);
         Map<String, Object> newValue = profileAuditSnapshot(saved);
         recordProfileSkillChanges(oldSkills, profileSkillSnapshots(saved), saved.getUser().getId());
@@ -299,18 +281,13 @@ public class ProfileService {
         return page;
     }
 
-    public Page<Profile> getAllWithFilters(DomainStatus status, ResourceStatus resourceStatus,
-                                           String skillName, Pageable pageable) {
+    public Page<Profile> getAllWithFilters(DomainStatus status, String skillName, Pageable pageable) {
         return profileRepo.findAll((root, query, cb) -> {
 
             List<Predicate> predicates = new ArrayList<>();
 
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
-            }
-
-            if (resourceStatus != null) {
-                predicates.add(cb.equal(root.get("resourceStatus"), resourceStatus));
             }
 
             if (skillName != null && !skillName.isBlank()) {
