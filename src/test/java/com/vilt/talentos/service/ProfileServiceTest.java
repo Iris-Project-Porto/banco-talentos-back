@@ -18,6 +18,7 @@ import com.vilt.talentos.entity.SkillType;
 import com.vilt.talentos.entity.Squad;
 import com.vilt.talentos.entity.User;
 import com.vilt.talentos.exception.BadRequestException;
+import com.vilt.talentos.exception.ConflictException;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.repository.GroupRepository;
 import com.vilt.talentos.repository.JobPostingAllocationRepository;
@@ -295,6 +296,82 @@ class ProfileServiceTest {
 
         assertEquals(RegistrationStatus.REQUESTED_VIA_TICKET, result.getRegistrationStatus());
         assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
+    }
+
+    @Test
+    void deactivateProfile_shouldDeallocateAndSetInactiveWhenActive() {
+        UUID profileId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Project project = Project.builder().id(UUID.randomUUID()).name("Projeto atual").build();
+        Squad squad = Squad.builder().id(UUID.randomUUID()).name("Squad atual").project(project).build();
+        Profile profile = Profile.builder()
+                .id(profileId)
+                .user(User.builder().id(userId).build())
+                .status(DomainStatus.ACTIVE)
+                .resourceStatus(ResourceStatus.ALLOCATED)
+                .allocationProject(project)
+                .allocationSquad(squad)
+                .allocationStatus("Alocado Integral (100%)")
+                .skills(new java.util.LinkedHashSet<>())
+                .build();
+
+        when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
+        when(profileRepo.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Profile result = profileService.deactivateProfile(profileId);
+
+        assertEquals(DomainStatus.INACTIVE, result.getStatus());
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
+        assertNull(result.getAllocationProject());
+        assertNull(result.getAllocationSquad());
+        assertEquals("Disponível (Bench)", result.getAllocationStatus());
+        verify(allocationRepo).deactivateByProfileId(profileId);
+        verify(auditLogService).record(
+                eq(AuditOperation.UPDATE),
+                eq("PROFILE"),
+                eq(profileId),
+                eq(userId),
+                anyMap(),
+                anyMap());
+    }
+
+    @Test
+    void deactivateProfile_shouldOnlySetInactiveWhenPending() {
+        UUID profileId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Profile profile = Profile.builder()
+                .id(profileId)
+                .user(User.builder().id(userId).build())
+                .status(DomainStatus.PENDING)
+                .resourceStatus(ResourceStatus.AVAILABLE)
+                .skills(new java.util.LinkedHashSet<>())
+                .build();
+
+        when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
+        when(profileRepo.save(any(Profile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Profile result = profileService.deactivateProfile(profileId);
+
+        assertEquals(DomainStatus.INACTIVE, result.getStatus());
+        assertEquals(ResourceStatus.AVAILABLE, result.getResourceStatus());
+        verifyNoInteractions(allocationRepo);
+    }
+
+    @Test
+    void deactivateProfile_shouldRejectAlreadyInactiveProfile() {
+        UUID profileId = UUID.randomUUID();
+        Profile profile = Profile.builder()
+                .id(profileId)
+                .status(DomainStatus.INACTIVE)
+                .skills(new java.util.LinkedHashSet<>())
+                .build();
+
+        when(profileRepo.findById(profileId)).thenReturn(Optional.of(profile));
+
+        assertThrows(ConflictException.class, () -> profileService.deactivateProfile(profileId));
+
+        verify(profileRepo, never()).save(any(Profile.class));
+        verifyNoInteractions(allocationRepo, auditLogService);
     }
 
     @Test

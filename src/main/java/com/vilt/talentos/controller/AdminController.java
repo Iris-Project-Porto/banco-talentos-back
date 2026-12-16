@@ -62,6 +62,12 @@ public class AdminController {
         return profileService.getAllWithFilters(DomainStatus.ACTIVE, skill, pageable).map(profileMapper::toResponse);
     }
 
+    @GetMapping("/profiles/inactive")
+    @Operation(summary = "Central de Recursos", description = "Retorna perfis com status INACTIVE.")
+    public Page<ProfileResponse> inativos(@RequestParam(required = false) String skill, @PageableDefault(size = 20) Pageable pageable) {
+        return profileService.getAllWithFilters(DomainStatus.INACTIVE, skill, pageable).map(profileMapper::toResponse);
+    }
+
     @GetMapping("/profiles/{id}")
     @Operation(summary = "Buscar perfil por id", description = "Retorna os detalhes completos de um perfil específico.")
     public ProfileResponse getById(@PathVariable UUID id) {
@@ -72,6 +78,12 @@ public class AdminController {
     @Operation(summary = "Atualizar perfil", description = "Permite alterar status, nivel_override, área, grupo e outras informações do colaborador.")
     public ProfileResponse update(@PathVariable UUID id, @RequestBody @Valid AdminUpdateRequest req) {
         return profileMapper.toResponse(profileService.adminUpdate(id, req));
+    }
+
+    @PostMapping("/profiles/{id}/deactivate")
+    @Operation(summary = "Inativar perfil", description = "Inativa um perfil pendente ou ativo, desalocando-o caso esteja ativo.")
+    public ProfileResponse deactivateProfile(@PathVariable UUID id) {
+        return profileMapper.toResponse(profileService.deactivateProfile(id));
     }
 
     @PostMapping("/resources")
