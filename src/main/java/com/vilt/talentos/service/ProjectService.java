@@ -7,6 +7,7 @@ import com.vilt.talentos.entity.AuditOperation;
 import com.vilt.talentos.entity.Project;
 import com.vilt.talentos.entity.Squad;
 import com.vilt.talentos.entity.User;
+import com.vilt.talentos.exception.BadRequestException;
 import com.vilt.talentos.exception.ConflictException;
 import com.vilt.talentos.exception.ResourceNotFoundException;
 import com.vilt.talentos.exception.UnauthorizedException;
@@ -110,6 +111,7 @@ public class ProjectService {
     @Transactional
     public ProjectResponse create(ProjectRequest request) {
         log.info("Iniciando criação de um novo projeto.");
+        validateCreateSquad(request);
 
         User currentUser = getCurrentUser();
         Project project = mapper.toEntity(request);
@@ -156,6 +158,7 @@ public class ProjectService {
                     log.warn("Falha ao atualizar: Projeto ID '{}' não encontrado.", id);
                     return new ResourceNotFoundException("Projeto não encontrado");
                 });
+        validateUpdateSquads(project, request);
         Map<String, Object> oldValue = projectAuditSnapshot(project);
 
         mapper.updateEntity(request, project);
@@ -223,6 +226,32 @@ public class ProjectService {
                 project.getId(),
                 Map.of("Ativo", !active),
                 Map.of("Ativo", active));
+    }
+
+    private void validateCreateSquad(ProjectRequest request) {
+        if (request.squad() == null && !hasSquadIds(request.squadIds())) {
+            throw new BadRequestException("É obrigatório vincular pelo menos uma squad ao projeto.");
+        }
+    }
+
+    private void validateUpdateSquads(Project project, ProjectRequest request) {
+        if (request.squadIds() != null) {
+            if (!hasSquadIds(request.squadIds())) {
+                throw new BadRequestException("É obrigatório vincular pelo menos uma squad ao projeto.");
+            }
+            return;
+        }
+
+        if (request.squad() == null
+                && (project.getSquads() == null || project.getSquads().isEmpty())) {
+            throw new BadRequestException("É obrigatório vincular pelo menos uma squad ao projeto.");
+        }
+    }
+
+    private boolean hasSquadIds(List<UUID> squadIds) {
+        return squadIds != null
+                && !squadIds.isEmpty()
+                && squadIds.stream().allMatch(Objects::nonNull);
     }
 
     private void reconcileSquads(Project project, List<UUID> desiredIds, User currentUser) {
