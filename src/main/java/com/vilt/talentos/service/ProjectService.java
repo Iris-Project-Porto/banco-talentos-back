@@ -216,9 +216,10 @@ public class ProjectService {
         
         if (active == false && project.isActive()==true){
             if (project.getSquads() != null && !project.getSquads().isEmpty()) {
-                for (Squad squad : project.getSquads()) {
+                for (Squad squad : List.copyOf(project.getSquads())) {
                     Map <String, Object> oldValue = squadAuditSnapshot(squad);
                     squad.setProject(null);
+                    project.getSquads().remove(squad);
                     squad.setUpdatedBy(getCurrentUser());
                     Squad savedSquad = squadRepo.save(squad);
                     syncSquadProfilesProject(savedSquad.getId(), null);
