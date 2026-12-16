@@ -7,8 +7,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ResourceStatus {
     AVAILABLE("Disponível"),
-    ALLOCATED("Alocado"),
-    PENDING_REGISTRATION("Cadastro pendente");
+    ALLOCATED("Alocado");
 
     private final String description;
 }

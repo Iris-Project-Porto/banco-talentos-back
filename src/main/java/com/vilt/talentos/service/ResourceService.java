@@ -83,7 +83,7 @@ public class ResourceService {
                 .user(user)
                 .status(DomainStatus.ACTIVE)
                 .registrationStatus(RegistrationStatus.NOT_REQUIRED)
-                .resourceStatus(ResourceStatus.PENDING_REGISTRATION)
+                .resourceStatus(ResourceStatus.AVAILABLE)
                 .build();
         profileRepo.save(profile);
 

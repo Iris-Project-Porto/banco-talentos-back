@@ -180,30 +180,6 @@ class ResourceProfileIntegrationTest {
     }
 
     @Test
-    void shouldFilterAdminProfilesByResourceStatusAndSkillTogether() throws Exception {
-        Profile pendingWithJava = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
-                ResourceStatus.PENDING_REGISTRATION);
-        Profile availableWithJava = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
-                ResourceStatus.AVAILABLE);
-        createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
-                ResourceStatus.PENDING_REGISTRATION);
-        Skill java = persist(Skill.builder().name("JAVA").type(SkillType.HARD).build());
-        persist(ProfileSkill.builder().profile(pendingWithJava).skill(java).proficiencyLevel(7).build());
-        persist(ProfileSkill.builder().profile(availableWithJava).skill(java).proficiencyLevel(6).build());
-        entityManager.flush();
-        entityManager.clear();
-
-        mockMvc.perform(get("/api/v1/admin/profiles")
-                        .with(user(admin.getId().toString()).roles("ADMIN"))
-                        .param("resourceStatus", "PENDING_REGISTRATION")
-                        .param("skill", "JAVA"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content", hasSize(1)))
-                .andExpect(jsonPath("$.content[0].id").value(pendingWithJava.getId().toString()))
-                .andExpect(jsonPath("$.content[0].resourceStatus").value("PENDING_REGISTRATION"));
-    }
-
-    @Test
     void shouldCreateActiveProfileOnFirstSubmissionForResourceWithoutProfile() throws Exception {
         User resource = createUser(UserRole.RESOURCE, DomainStatus.ACTIVE);
         mockMvc.perform(post("/api/v1/profile")
@@ -219,73 +195,6 @@ class ResourceProfileIntegrationTest {
                 .setParameter("userId", resource.getId()).getSingleResult();
         assertListed(profileId);
         verifyNoInteractions(emailService);
-    }
-
-    @Test
-    void shouldMakePendingRegistrationAvailableWithRequiredAreaAndNoOptionalFieldsOrSkills() throws Exception {
-        Profile profile = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
-                ResourceStatus.PENDING_REGISTRATION);
-
-        mockMvc.perform(post("/api/v1/profile")
-                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"area\":\"IT\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.resourceStatus").value("AVAILABLE"))
-                .andExpect(jsonPath("$.skills", hasSize(0)));
-
-        assertThat(reload(profile.getId()).getResourceStatus()).isEqualTo(ResourceStatus.AVAILABLE);
-    }
-
-    @Test
-    void shouldKeepPendingRegistrationWhenRequiredAreaIsMissing() throws Exception {
-        Profile profile = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.ACTIVE,
-                ResourceStatus.PENDING_REGISTRATION);
-
-        mockMvc.perform(post("/api/v1/profile")
-                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest());
-
-        assertThat(reload(profile.getId()).getResourceStatus()).isEqualTo(ResourceStatus.PENDING_REGISTRATION);
-    }
-
-    @Test
-    void shouldMakePendingRegistrationAvailableWhenAreaIsSubmittedThroughProfileEdit() throws Exception {
-        Profile profile = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.PENDING,
-                ResourceStatus.PENDING_REGISTRATION);
-
-        mockMvc.perform(patch("/api/v1/profile")
-                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"area\":\"Engineering\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.resourceStatus").value("AVAILABLE"));
-
-        Profile updated = reload(profile.getId());
-        assertThat(updated.getArea()).isEqualTo("Engineering");
-        assertThat(updated.getStatus()).isEqualTo(DomainStatus.ACTIVE);
-        assertThat(updated.getResourceStatus()).isEqualTo(ResourceStatus.AVAILABLE);
-    }
-
-    @Test
-    void shouldKeepPendingRegistrationWhenProfileEditOmitsArea() throws Exception {
-        Profile profile = createProfile(UserRole.RESOURCE, DomainStatus.ACTIVE, DomainStatus.PENDING,
-                ResourceStatus.PENDING_REGISTRATION);
-
-        mockMvc.perform(patch("/api/v1/profile")
-                        .with(user(profile.getUser().getId().toString()).roles("RESOURCE"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"about\":\"Atualizado\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.resourceStatus").value("PENDING_REGISTRATION"));
-
-        Profile updated = reload(profile.getId());
-        assertThat(updated.getStatus()).isEqualTo(DomainStatus.PENDING);
-        assertThat(updated.getResourceStatus()).isEqualTo(ResourceStatus.PENDING_REGISTRATION);
     }
 
     @ParameterizedTest
