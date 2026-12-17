@@ -111,7 +111,7 @@ class AdminControllerTest extends BaseControllerTest {
         profile.setStatus(DomainStatus.INACTIVE);
         ProfileResponse inactiveResponse = ProfileResponseFixtures.basic(
                 profile.getId(), "Test", "test@test.com", "Group", null, DomainStatus.INACTIVE);
-        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), any(), any(Pageable.class)))
+        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), eq("Java"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(profile)).thenReturn(inactiveResponse);
 
@@ -122,7 +122,7 @@ class AdminControllerTest extends BaseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].status").value("INACTIVE"));
 
-        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), eq("Java"), any(Pageable.class));
+        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), eq("Java"), any(Pageable.class));
     }
 
     @Test
