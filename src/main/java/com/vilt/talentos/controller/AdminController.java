@@ -8,6 +8,7 @@ import com.vilt.talentos.dto.ProfileResponse;
 import com.vilt.talentos.dto.ResourceEquipmentRequest;
 import com.vilt.talentos.dto.ResourceEquipmentResponse;
 import com.vilt.talentos.entity.DomainStatus;
+import com.vilt.talentos.entity.ResourceStatus;
 import com.vilt.talentos.entity.User;
 import com.vilt.talentos.mapper.ProfileMapper;
 import com.vilt.talentos.service.AdminService;
@@ -45,9 +46,11 @@ public class AdminController {
     private final ProfileMapper profileMapper;
 
     @GetMapping("/profiles")
-    @Operation(summary = "Listar todos os perfis", description = "Retorna uma página com todos os perfis cadastrados no sistema.")
-    public Page<ProfileResponse> all(@RequestParam(required = false) String skill, @PageableDefault(size = 20) Pageable pageable) {
-        return profileService.getAllWithFilters(null, skill, pageable).map(profileMapper::toResponse);
+    @Operation(summary = "Listar todos os perfis", description = "Retorna uma página com todos os perfis cadastrados. Aceita filtros opcionais combináveis por resourceStatus (AVAILABLE, ALLOCATED ou PENDING_REGISTRATION) e skill.")
+    public Page<ProfileResponse> all(@RequestParam(required = false) ResourceStatus resourceStatus,
+                                     @RequestParam(required = false) String skill,
+                                     @PageableDefault(size = 20) Pageable pageable) {
+        return profileService.getAllWithFilters(null, resourceStatus, skill, pageable).map(profileMapper::toResponse);
     }
 
     @GetMapping("/profiles/pending")
@@ -59,7 +62,7 @@ public class AdminController {
     @GetMapping("/profiles/active")
     @Operation(summary = "Central de Recursos", description = "Retorna perfis com status ATIVO.")
     public Page<ProfileResponse> ativos(@RequestParam(required = false) String skill, @PageableDefault(size = 20) Pageable pageable) {
-        return profileService.getAllWithFilters(DomainStatus.ACTIVE, skill, pageable).map(profileMapper::toResponse);
+        return profileService.getAllWithFilters(DomainStatus.ACTIVE, null, skill, pageable).map(profileMapper::toResponse);
     }
 
     @GetMapping("/profiles/inactive")
