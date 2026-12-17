@@ -213,6 +213,21 @@ public class ProjectService {
             return;
         }
 
+        
+        if (active == false && project.isActive()==true){
+            if (project.getSquads() != null && !project.getSquads().isEmpty()) {
+                for (Squad squad : List.copyOf(project.getSquads())) {
+                    Map <String, Object> oldValue = squadAuditSnapshot(squad);
+                    squad.setProject(null);
+                    project.getSquads().remove(squad);
+                    squad.setUpdatedBy(getCurrentUser());
+                    Squad savedSquad = squadRepo.save(squad);
+                    syncSquadProfilesProject(savedSquad.getId(), null);
+                    log.info("Squad ID: {} desvinculada do projeto ID: {} devido à inativação do projeto.", squad.getId(), project.getId());
+                    recordSquadProjectChange(savedSquad, project, false, oldValue);
+                }
+            }
+        }
         project.setActive(active);
         project.setUpdatedBy(getCurrentUser());
         projectRepo.save(project);
