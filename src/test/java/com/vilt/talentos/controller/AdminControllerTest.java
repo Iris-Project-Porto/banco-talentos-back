@@ -68,13 +68,30 @@ class AdminControllerTest extends BaseControllerTest {
     @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve listar todos os perfis com sucesso")
     void all_Success() throws Exception {
-        when(profileService.getAllWithFilters(isNull(), isNull(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileService.getAllWithFilters(isNull(), isNull(), isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(any(Profile.class))).thenReturn(profileResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
                 .andExpect(jsonPath("$.content[0].name").value("Test"));
+
+        verify(profileService).getAllWithFilters(isNull(), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve listar todos os perfis filtrados por habilidade")
+    void all_FiltersBySkill() throws Exception {
+        when(profileService.getAllWithFilters(isNull(), isNull(), eq("Java"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(profileResponse);
+
+        mockMvc.perform(get("/api/v1/admin/profiles")
+                        .param("skill", "Java"))
+                .andExpect(status().isOk());
+
+        verify(profileService).getAllWithFilters(isNull(), isNull(), eq("Java"), any(Pageable.class));
     }
 
     @Test
@@ -83,6 +100,7 @@ class AdminControllerTest extends BaseControllerTest {
     void all_FiltersByResourceStatus() throws Exception {
         when(profileService.getAllWithFilters(isNull(), eq(ResourceStatus.PENDING_REGISTRATION), isNull(),
                 any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(profileResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles")
                         .param("resourceStatus", "PENDING_REGISTRATION"))
@@ -94,14 +112,49 @@ class AdminControllerTest extends BaseControllerTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve combinar filtros de status do recurso e habilidade")
+    void all_FiltersByResourceStatusAndSkill() throws Exception {
+        when(profileService.getAllWithFilters(isNull(), eq(ResourceStatus.AVAILABLE), eq("Java"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(profileResponse);
+
+        mockMvc.perform(get("/api/v1/admin/profiles")
+                        .param("resourceStatus", "AVAILABLE")
+                        .param("skill", "Java"))
+                .andExpect(status().isOk());
+
+        verify(profileService).getAllWithFilters(isNull(), eq(ResourceStatus.AVAILABLE), eq("Java"),
+                any(Pageable.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
     @DisplayName("Deve listar perfis ativos com sucesso")
     void ativos_Success() throws Exception {
-        when(profileService.getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileService.getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), isNull(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(any(Profile.class))).thenReturn(profileResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles/active"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].status").value("ACTIVE"));
+
+        verify(profileService).getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve listar perfis ativos filtrados por habilidade")
+    void ativos_FiltersBySkill() throws Exception {
+        when(profileService.getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), eq("Java"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(profileResponse);
+
+        mockMvc.perform(get("/api/v1/admin/profiles/active")
+                        .param("skill", "Java"))
+                .andExpect(status().isOk());
+
+        verify(profileService).getAllWithFilters(eq(DomainStatus.ACTIVE), isNull(), eq("Java"),
+                any(Pageable.class));
     }
 
     @Test
@@ -111,18 +164,36 @@ class AdminControllerTest extends BaseControllerTest {
         profile.setStatus(DomainStatus.INACTIVE);
         ProfileResponse inactiveResponse = ProfileResponseFixtures.basic(
                 profile.getId(), "Test", "test@test.com", "Group", null, DomainStatus.INACTIVE);
-        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), any(), any(Pageable.class)))
+        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(profile)));
         when(profileMapper.toResponse(profile)).thenReturn(inactiveResponse);
 
         mockMvc.perform(get("/api/v1/admin/profiles/inactive")
-                        .param("skill", "Java")
                         .param("page", "0")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].status").value("INACTIVE"));
 
-        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), eq("Java"), any(Pageable.class));
+        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("Deve listar perfis inativos filtrados por habilidade")
+    void inativos_FiltersBySkill() throws Exception {
+        profile.setStatus(DomainStatus.INACTIVE);
+        ProfileResponse inactiveResponse = ProfileResponseFixtures.basic(
+                profile.getId(), "Test", "test@test.com", "Group", null, DomainStatus.INACTIVE);
+        when(profileService.getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), eq("Java"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(profile)));
+        when(profileMapper.toResponse(profile)).thenReturn(inactiveResponse);
+
+        mockMvc.perform(get("/api/v1/admin/profiles/inactive")
+                        .param("skill", "Java"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].status").value("INACTIVE"));
+
+        verify(profileService).getAllWithFilters(eq(DomainStatus.INACTIVE), isNull(), eq("Java"), any(Pageable.class));
     }
 
     @Test

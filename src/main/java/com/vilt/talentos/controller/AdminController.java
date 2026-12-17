@@ -46,7 +46,7 @@ public class AdminController {
     private final ProfileMapper profileMapper;
 
     @GetMapping("/profiles")
-    @Operation(summary = "Listar todos os perfis", description = "Retorna uma página com todos os perfis cadastrados. Aceita filtros opcionais combináveis por resourceStatus (AVAILABLE, ALLOCATED ou PENDING_REGISTRATION) e skill.")
+    @Operation(summary = "Listar todos os perfis", description = "Retorna uma página com todos os perfis cadastrados. Aceita filtros opcionais por resourceStatus e skill.")
     public Page<ProfileResponse> all(@RequestParam(required = false) ResourceStatus resourceStatus,
                                      @RequestParam(required = false) String skill,
                                      @PageableDefault(size = 20) Pageable pageable) {
@@ -68,7 +68,7 @@ public class AdminController {
     @GetMapping("/profiles/inactive")
     @Operation(summary = "Central de Recursos", description = "Retorna perfis com status INACTIVE.")
     public Page<ProfileResponse> inativos(@RequestParam(required = false) String skill, @PageableDefault(size = 20) Pageable pageable) {
-        return profileService.getAllWithFilters(DomainStatus.INACTIVE, skill, pageable).map(profileMapper::toResponse);
+        return profileService.getAllWithFilters(DomainStatus.INACTIVE, null, skill, pageable).map(profileMapper::toResponse);
     }
 
     @GetMapping("/profiles/{id}")
