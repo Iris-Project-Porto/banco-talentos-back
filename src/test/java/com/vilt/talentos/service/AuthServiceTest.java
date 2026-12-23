@@ -6,9 +6,11 @@ import com.vilt.talentos.dto.PasswordResetRequest;
 import com.vilt.talentos.dto.RefreshTokenRequest;
 import com.vilt.talentos.dto.RegisterRequest;
 import com.vilt.talentos.entity.DomainStatus;
+import com.vilt.talentos.entity.Profile;
 import com.vilt.talentos.entity.User;
 import com.vilt.talentos.entity.UserRole;
 import com.vilt.talentos.exception.BadRequestException;
+import com.vilt.talentos.exception.ForbiddenException;
 import com.vilt.talentos.mapper.UserMapper;
 import com.vilt.talentos.repository.GroupRepository;
 import com.vilt.talentos.repository.ProfileRepository;
@@ -33,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -108,6 +111,38 @@ class AuthServiceTest {
         verify(userRepo).save(any(User.class));
         verify(userRepo).save(user);
         verifyNoInteractions(auditLogService);
+    }
+
+    @Test
+    void login_UserWithProfile_IsInactive_shouldFail() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder()
+                .id(userId)
+                .email("test@vilt-group.com")
+                .name("Test User")
+                .password("encoded")
+                .emailVerified(true)
+                .mustChangePassword(true)
+                .status(DomainStatus.ACTIVE)
+                .build();
+
+        Profile profile = Profile.builder()
+                .id(UUID.randomUUID())
+                .user(user)
+                .status(DomainStatus.INACTIVE)
+                .build();
+        when(userRepo.findByEmailIgnoreCase("test@vilt-group.com")).thenReturn(Optional.of(user));
+        when(appProperties.getAllowedEmailDomain()).thenReturn("vilt-group.com");
+        when(profileRepo.findByUserId(userId)).thenReturn(Optional.of(profile));
+
+        ForbiddenException exception = assertThrows(
+                ForbiddenException.class,
+                () -> authService.login(new AuthRequest("test@vilt-group.com", "password123"))
+        );
+        assertEquals(
+                "Usuário inativo do sistema. Favor entrar em contato com administrador em caso de dúvidas.",
+                exception.getMessage()
+        );
     }
 
     @Test
