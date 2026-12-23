@@ -52,6 +52,8 @@ public class AuthService {
                     return new UnauthorizedException("Usuário não cadastrado.");
                 });
 
+        var profile = profileRepo.findByUserId(user.getId()).orElse(null);
+
         if (!user.isEmailVerified()) {
             log.warn("Acesso negado: E-mail '{}' pendente de verificação.", email);
             throw new ForbiddenException("E-mail não verificado. Verifique seu e-mail para continuar.");
@@ -62,9 +64,9 @@ public class AuthService {
             throw new ForbiddenException("Usuário pendente de aprovação por um administrador.");
         }
 
-        if (user.getStatus() == DomainStatus.INACTIVE) {
+        if (profile != null && profile.getStatus() == DomainStatus.INACTIVE) {
             log.warn("Acesso negado: Usuário '{}' inativo.", email);
-            throw new ForbiddenException("Usuário inativo.");
+            throw new ForbiddenException("Usuário inativo do sistema. Favor entrar em contato com administrador em caso de dúvidas.");
         }
 
         if (!passwordEncoder.matches(req.password(), user.getPassword())) {
